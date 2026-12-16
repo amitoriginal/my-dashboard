@@ -1,0 +1,232 @@
+import type { ReactNode } from 'react'
+
+/** Marks a value that is inserted in Shortcuts, as opposed to text that is typed. */
+const V = ({ children }: { children: ReactNode }) => <mark>{children}</mark>
+
+const SAVE_FILE = (
+  <li>
+    <b>Save File</b>: the renamed item
+    <ul>
+      <li>Folder: Dashboard, in iCloud Drive</li>
+      <li>Ask Where To Save: off</li>
+      <li>Overwrite If File Exists: on</li>
+    </ul>
+  </li>
+)
+
+const FORMAT_TODAY = (
+  <li>
+    <b>Format Date</b>: Current Date
+    <ul><li>Date Format: Custom, Format String: <code>yyyy-MM-dd</code></li></ul>
+  </li>
+)
+
+interface Guide { title: string; actions: ReactNode; run: ReactNode; history?: ReactNode; extra?: ReactNode; check: ReactNode }
+
+const GUIDES: Guide[] = [
+  {
+    title: '1. Save places',
+    actions: (
+      <>
+        <li>
+          <b>Get Current Location</b>
+          <ul><li>Precision: Nearest Hundred Meters</li></ul>
+        </li>
+        <li>
+          <b>Text</b>, all on one line:
+          <pre><V>Current Date</V> | <V>Current Location › Latitude</V> | <V>Current Location › Longitude</V> | <V>Current Location › City</V></pre>
+          <ul><li>Tap the date. Date Format: ISO 8601, Include ISO 8601 Time: on</li></ul>
+        </li>
+        <li>
+          <b>Append to Text File</b>: the text
+          <ul>
+            <li>Folder: Dashboard, File Path: location.txt</li>
+            <li>Make New Line: on</li>
+          </ul>
+        </li>
+      </>
+    ),
+    run: <p>Time of Day, several times a day, such as 8:00, 10:30, 13:00, 16:00, 19:00 and 22:00. Add Arrive and Leave for home and work. Do this one first, because missed places cannot be filled in later.</p>,
+    extra: (
+      <>
+        <p>Add weather, battery or the song that is playing to the end of the same line. Start each with its name:</p>
+        <pre> | weather <V>Weather Conditions › Temperature</V> <V>Weather Conditions › Condition</V> | battery <V>Battery Level</V> | song <V>Current Song › Title</V></pre>
+        <p>The values come from <b>Get Current Weather</b>, <b>Get Battery Level</b> and <b>Get Current Song</b>, placed before the Text. If there is no city, keep its | anyway.</p>
+      </>
+    ),
+    check: <p>Run it twice. location.txt should have two lines, each with a date, two numbers and a city.</p>,
+  },
+  {
+    title: '2. Save steps',
+    actions: (
+      <>
+        <li>
+          <b>Find Health Samples</b>
+          <ul>
+            <li>Type is Steps</li>
+            <li>Start Date is in the last 7 days</li>
+            <li>Group by: Day, Fill Missing: off</li>
+          </ul>
+        </li>
+        <li><b>Set Variable</b>: name it Steps</li>
+        <li>Add both actions again for <b>Walking + Running Distance</b> (Unit: km, name it Distance) and for <b>Flights Climbed</b> (name it Floors).</li>
+        <li>
+          <b>Text</b>:
+          <pre>saved <V>Current Date</V>{'\n'}steps{'\n'}<V>Steps › Start Date</V>{'\n'}<V>Steps › Value</V>{'\n'}distance km{'\n'}<V>Distance › Start Date</V>{'\n'}<V>Distance › Value</V>{'\n'}floors{'\n'}<V>Floors › Start Date</V>{'\n'}<V>Floors › Value</V></pre>
+          <ul><li>Tap each date. Date Format: ISO 8601</li></ul>
+        </li>
+        {FORMAT_TODAY}
+        <li><b>Set Name</b> of the Text: health-<V>Formatted Date</V></li>
+        {SAVE_FILE}
+      </>
+    ),
+    run: <p>App, then choose an app you open every day, and Is Opened. Do not use a fixed time: an iPhone blocks Health while it is locked.</p>,
+    history: <p>For your past steps, change “7 days” to “5 years” in all three places and the name to health-history. Run it once, then change both back.</p>,
+    check: <p>Open the file. Under each word there should be a list of dates, then the same number of values.</p>,
+  },
+  {
+    title: '3. Save screen time',
+    actions: (
+      <>
+        <li><b>Adjust Date</b>: subtract 1 day from Current Date</li>
+        <li>
+          <b>Format Date</b>: Adjusted Date
+          <ul><li>Date Format: Custom, Format String: <code>yyyy-MM-dd</code></li></ul>
+        </li>
+        <li>
+          <b>Get App &amp; Website Activity</b>
+          <ul><li>Yesterday, Type: Apps</li></ul>
+        </li>
+        <li><b>Text</b>: <V>App &amp; Website Activity</V></li>
+        <li><b>Set Name</b> of the Text: screentime-<V>Formatted Date</V></li>
+        {SAVE_FILE}
+      </>
+    ),
+    run: <p>Time of Day, 6:00, every day. The iPhone keeps only about four weeks of screen time, so older days cannot be added later.</p>,
+    extra: (
+      <>
+        <p>Hour by hour, so Day and Map can show when and where you used your phone. Replace actions 1 to 4 with these:</p>
+        <ol className="steps">
+          <li><b>Adjust Date</b>: subtract 1 day from Current Date</li>
+          <li><b>Adjust Date</b>: Get Start of Day of that date. Then <b>Set Variable</b>: Day</li>
+          <li>
+            <b>Repeat</b> 24 times. Put these inside:
+            <ul>
+              <li><b>Calculate</b>: <V>Repeat Index</V> - 1. Then <b>Set Variable</b>: Hour</li>
+              <li><b>Adjust Date</b>: add <V>Hour</V> hours to <V>Day</V>. Then <b>Set Variable</b>: From</li>
+              <li><b>Adjust Date</b>: add 1 hour to <V>From</V></li>
+              <li><b>Get App &amp; Website Activity</b>: in between <V>From</V> and <V>Adjusted Date</V>, Type: Apps</li>
+              <li><b>Text</b>, on two lines:</li>
+            </ul>
+            <pre>hour <V>Hour</V>{'\n'}<V>App &amp; Website Activity</V></pre>
+          </li>
+          <li><b>Combine Text</b>: <V>Repeat Results</V>, with New Lines</li>
+          <li><b>Format Date</b>: <V>Day</V>, as <code>yyyy-MM-dd</code></li>
+        </ol>
+        <p>Then name and save the Combined Text as before.</p>
+      </>
+    ),
+    check: <p>The file should have one app on each line, such as “Safari (1h 35m)”.</p>,
+  },
+  {
+    title: '4. Save photo places',
+    actions: (
+      <>
+        <li>
+          <b>Find Photos</b>
+          <ul><li>Date Taken is in the last 7 days</li></ul>
+        </li>
+        <li>
+          <b>Repeat with Each</b>: Photos. Put these three inside:
+          <ul>
+            <li><b>Get Details of Images</b>: Location of <V>Repeat Item</V></li>
+            <li><b>If</b> <V>Location</V> has any value</li>
+            <li><b>Text</b>, on one line inside the If:</li>
+          </ul>
+          <pre><V>Repeat Item › Date Taken</V> | <V>Location › Latitude</V> | <V>Location › Longitude</V></pre>
+          <ul><li>Tap the date. Date Format: ISO 8601, Include ISO 8601 Time: on</li></ul>
+        </li>
+        <li><b>Combine Text</b>: <V>Repeat Results</V>, with New Lines</li>
+        {FORMAT_TODAY}
+        <li><b>Set Name</b> of the Combined Text: photos-<V>Formatted Date</V></li>
+        {SAVE_FILE}
+      </>
+    ),
+    run: <p>Time of Day, once a week, at a time you normally use your iPhone. Only dates and positions are saved, not the pictures.</p>,
+    history: <p>For older photos, do one year at a time: Date Taken is between 1 January and 31 December, and the name photos-2025. A large library can take several minutes.</p>,
+    check: <p>The file should have one line for each photo that has a location.</p>,
+  },
+  {
+    title: '5. Save calendar',
+    actions: (
+      <>
+        <li>
+          <b>Find Calendar Events</b>
+          <ul><li>Start Date is in the last 7 days</li></ul>
+        </li>
+        <li>
+          <b>Repeat with Each</b>: Calendar Events. Put one <b>Text</b> inside, all on one line:
+          <pre><V>Repeat Item › Start Date</V> | <V>Repeat Item › End Date</V> | <V>Repeat Item › Title</V></pre>
+          <ul><li>Tap both dates. Date Format: ISO 8601, Include ISO 8601 Time: on</li></ul>
+        </li>
+        <li><b>Combine Text</b>: <V>Repeat Results</V>, with New Lines</li>
+        <li>
+          <b>Text</b>:
+          <pre>saved <V>Current Date</V>{'\n'}<V>Combined Text</V></pre>
+          <ul><li>Tap the date. Date Format: ISO 8601, Include ISO 8601 Time: on</li></ul>
+        </li>
+        {FORMAT_TODAY}
+        <li><b>Set Name</b> of the Text: calendar-<V>Formatted Date</V></li>
+        {SAVE_FILE}
+      </>
+    ),
+    run: <p>Time of Day, once a day in the evening. To leave out a calendar, such as holidays, add a filter: Calendar is not Holidays.</p>,
+    history: <p>For past events, change “7 days” to “2 years” and the name to calendar-history. Run it once, then change both back.</p>,
+    check: <p>The file should have one line for each event, with two dates and a title.</p>,
+  },
+]
+
+export function Setup({ onBack }: { onBack: () => void }) {
+  return (
+    <>
+      <header className="head">
+        <h1>Save your data</h1>
+        <button className="button" onClick={onBack}>Back</button>
+      </header>
+
+      <section className="card guide">
+        <h2>Before you start</h2>
+        <ol className="steps">
+          <li>In the <b>Files</b> app, open iCloud Drive and make a folder named <b>Dashboard</b>.</li>
+          <li>Touch and hold that folder and choose <b>Keep Downloaded</b>, so this app can always read it.</li>
+          <li>Check that <b>Settings › Screen Time › App &amp; Website Activity</b> is on.</li>
+        </ol>
+        <p className="card-note">In the steps below, <V>marked words</V> are values you insert. Everything else you type exactly as shown.</p>
+      </section>
+
+      {GUIDES.map(guide => (
+        <section key={guide.title} className="card guide">
+          <details>
+            <summary>{guide.title}</summary>
+            <ol className="steps">{guide.actions}</ol>
+            <h3>When it runs</h3>
+            {guide.run}
+            {guide.history && <><h3>First time only</h3>{guide.history}</>}
+            {guide.extra && <div className="extra"><h3>More detail (optional)</h3>{guide.extra}</div>}
+            <h3>Check it</h3>
+            {guide.check}
+          </details>
+        </section>
+      ))}
+
+      <section className="card guide">
+        <h2>Let them run by themselves</h2>
+        <ol className="steps">
+          <li>Run each shortcut once by hand and choose <b>Always Allow</b>. A locked iPhone cannot show these questions later.</li>
+          <li>On iOS 27, open the shortcut, tap <b>Edit</b>, then <b>Automation</b>, and choose when it runs. Then, under Info › Privacy, turn on <b>Allow Running When Locked</b>.</li>
+          <li>On iOS 26, use the <b>Automation</b> tab instead: tap +, choose when it runs, then <b>Run Immediately</b>.</li>
+        </ol>
+      </section>
+    </>
+  )
+}

@@ -1,0 +1,49 @@
+# What an iPhone allows
+
+Checked on 16 December 2026 for iOS 26 to 27.3. **Apple** means Apple or the maker of the tool says so. **Reported**
+means other people wrote about it. **Tested** means it was tried with this app on a real iPhone.
+
+## Web pages
+
+| Fact | What it means here | How sure |
+|---|---|---|
+| A page can't open iCloud Drive by itself or remember a folder | The person picks the folder for every refresh | [Not supported](https://caniuse.com/native-filesystem-api) up to 27.3, and Safari's makers [oppose it](https://github.com/WebKit/standards-positions/issues/28) |
+| A page can ask for a whole folder | **Load** reads all files in one go | **Tested** in the browser. Supported [since iOS 18.4](https://caniuse.com/input-file-directory) |
+| The page gets a copy from the moment of picking | Newer files need a new pick | [Safari's source code](https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebKit/UIProcess/ios/forms/WKFileUploadPanel.mm) |
+| Safari deletes a site's data after 7 days without a visit. Apps on the Home Screen are exempt | Add the app to the Home Screen | [Apple](https://webkit.org/tracking-prevention/) |
+| An app on the Home Screen has its own storage, separate from Safari | Load the folder again after adding it | [Apple](https://webkit.org/tracking-prevention/) |
+| Files can still be in the cloud and not on the phone | The setup steps ask for **Keep Downloaded** | Not documented. The app also recognizes the older stand-ins named `.name.icloud` |
+
+## Shortcuts
+
+| Fact | What it means here | How sure |
+|---|---|---|
+| Most triggers can run without asking | Shortcuts can save by themselves | [Apple](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios) |
+| **Health can't be read from 10 minutes after locking until the next unlock** | The steps shortcut starts when an everyday app is opened, never at a fixed time | [Apple](https://support.apple.com/guide/security/sec88be9900f/web) |
+| A locked iPhone can't show permission questions, so the shortcut just stops | Run every shortcut once by hand | [Reported](https://note.com/corestudio/n/nc13765a3c47e?hl=en) |
+| iOS 27 has a switch for each shortcut named Allow Running When Locked | It is part of the setup steps | [Apple](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios) |
+| Location works from a locked phone | Places are saved at fixed times | [Reported](https://note.com/corestudio/n/nc13765a3c47e?hl=en) on iOS 27.0 |
+| Files can be saved to iCloud Drive from a locked phone | Everything that runs at a fixed time depends on it | Reported only in [2023](https://talk.macpowerusers.com/t/shortcut-wont-run-unless-iphone-is-unlocked/34878) and [2024](https://talk.automators.fm/t/how-run-file-actions-while-phone-is-locked/17646) |
+| "Get App & Website Activity" gives the time per app | Screen time works without another app | [Apple](https://support.apple.com/en-us/125148), since iOS 26 |
+| It can also return a single hour | The optional hour-by-hour shortcut | [Reported](https://github.com/danfoygel/rootine/blob/main/DATA.md) for one hour. A loop over 24 hours wasn't tried |
+| The iPhone keeps about four weeks of screen time, and writes it in the phone's language | Start early, and expect other unit names | [Reported](https://getfinit.com/blog/export-screen-time-data) |
+| Large amounts of data need a switch in Settings, Apps, Shortcuts, Advanced | May matter for the first save of past years | [Apple](https://support.apple.com/guide/shortcuts/adjust-privacy-settings-apd961a4fc65/ios) |
+
+## Not available
+
+- **Sleep** needs an Apple Watch ([Apple](https://support.apple.com/en-us/108906)).
+- **Heart rate, blood oxygen and cardio fitness** need a watch or another wearable
+  ([Sahha](https://sahha.ai/blog/apple-health-without-apple-watch/)).
+- **Mood entries in Health** can't be read by Shortcuts ([reported](https://github.com/huw/Emocore/pull/11)).
+
+## Good to know
+
+- **iCloud Drive isn't end-to-end encrypted** unless Advanced Data Protection is on
+  ([Apple](https://support.apple.com/en-us/102651)). Health data in iCloud always is, so saving it to a file there
+  lowers its protection.
+- **Steps run low.** Two studies found iPhones 12% and 21.5% under the real number, probably because people put the
+  phone down ([JMIR](https://doi.org/10.2196/10418),
+  [Journal of Sports Sciences](https://doi.org/10.1080/02640414.2017.1409855)).
+- **Apple's Health app** covers heart, sleep, fitness and vitals since iOS 27.3. Its announcement mentions no places,
+  calendar, photos or app use ([Apple](https://www.apple.com/newsroom/2026/12/the-redesigned-apple-health-app-is-now-available/)).
+  That is the gap this app fills.

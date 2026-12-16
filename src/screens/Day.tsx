@@ -1,0 +1,178 @@
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { addDays, formatClock, formatDay } from '../data/dates'
+import { nameSpot } from '../data/db'
+import type { DayKey } from '../data/types'
+import type { Model } from '../model'
+import { DAY_MINUTES, placeAt, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
+import { formatCount, formatDuration } from '../ui/format'
+import { NameForm } from '../ui/NameForm'
+
+const DayMap = lazy(() => import('../map/DayMap'))
+
+const KIND_COLORS: Record<EntryKind, string> = { stop: 'var(--places)', event: 'var(--events)', photos: 'var(--photos)', screen: 'var(--screen)' }
+const PLAY_STEP = 10
+const percent = (minutes: number) => `${(minutes / DAY_MINUTES) * 100}%`
+
+/** The whole day at a glance: one row for places, one for meetings, one for screen time. */
+function Lanes({ story, minute }: { story: DayStory; minute: number }) {
+  const busiest = Math.max(...(story.hourly ?? []), 1)
+  const lanes = [
+    { name: 'Places', shown: story.stops.length > 0, parts: story.stops.map((s, i) => <i key={i} style={{ left: percent(s.from), width: percent(s.to - s.from), background: KIND_COLORS.stop }} />) },
+    { name: 'Calendar', shown: story.events.length > 0, parts: story.events.map((e, i) => <i key={i} style={{ left: percent(e.from), width: percent(e.to - e.from), background: KIND_COLORS.event }} />) },
+    { name: 'Screen', shown: Boolean(story.hourly), parts: story.hourly?.map((s, h) => s > 0 && <i key={h} style={{ left: percent(h * 60), width: `calc(${percent(60)} - 1px)`, background: KIND_COLORS.screen, opacity: 0.25 + 0.75 * (s / busiest) }} />) },
+  ].filter(l => l.shown)
+  if (!lanes.length) return null
+  return (
+    <div className="lanes" aria-hidden="true">
+      {lanes.map(l => <div key={l.name} className="lane"><span>{l.name}</span><div>{l.parts}<b style={{ left: percent(minute) }} /></div></div>)}
+      <div className="lane hours"><span /><div>{[0, 6, 12, 18].map(h => <em key={h} style={{ left: percent(h * 60) }}>{formatClock(h * 60)}</em>)}</div></div>
+    </div>
+  )
+}
+
+function Facts({ story }: { story: DayStory }) {
+  const { record, screenSeconds, weather, photos } = story
+  const facts = [
+    record?.steps !== undefined && [formatCount(record.steps), record.inProgress ? 'steps so far' : 'steps'],
+    record?.distanceKm !== undefined && [`${record.distanceKm.toFixed(1)} km`, 'on foot'],
+    screenSeconds !== undefined && [formatDuration(screenSeconds), 'on screen'],
+    photos > 0 && [formatCount(photos), photos === 1 ? 'photo' : 'photos'],
+    weather !== undefined && [weather, 'weather'],
+  ].filter(f => f !== false)
+  return <dl className="facts">{facts.map(([value, label]) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl>
+}
+
+function Row({ entry, later, onChoose, naming, onName, canName }: {
+  entry: Entry
+  later: boolean
+  onChoose: () => void
+  naming: boolean
+  onName: (open: boolean) => void
+  canName: boolean
+}) {
+  return (
+    <li className={later ? 'later' : undefined}>
+      <time>{formatClock(entry.minute)}</time>
+      <i style={{ background: KIND_COLORS[entry.kind] }} />
+      <div>
+        <button className="plain-row" onClick={onChoose}>
+          <h3>{entry.title}</h3>
+          <span className="small">{[entry.until !== undefined && `until ${formatClock(entry.until)}`, entry.detail].filter(Boolean).join(' · ')}</span>
+        </button>
+        {canName && entry.spot && !naming && <button className="text-button" onClick={() => onName(true)}>{entry.spot.named ? 'Rename' : 'Name this place'}</button>}
+        {naming && entry.spot && <NameForm current={entry.spot.named ? entry.spot.name : ''} onSave={name => nameSpot(entry.spot!, name)} onDone={() => onName(false)} />}
+      </div>
+    </li>
+  )
+}
+
+export function Day({ model, day, onDay }: { model: Model; day: DayKey; onDay: (day: DayKey) => void }) {
+  const { data, spots, spotOf, daysWithData } = model
+  const story = useMemo(() => tellDay(data, day, spots, spotOf), [data, day, spots, spotOf])
+  const [minute, setMinute] = useState(DAY_MINUTES)
+  const [playing, setPlaying] = useState(false)
+  const [focus, setFocus] = useState<Entry['at']>()
+  const [naming, setNaming] = useState<string>()
+
+  const go = (next: DayKey | undefined) => {
+    if (!next) return
+    setMinute(DAY_MINUTES)
+    setPlaying(false)
+    setNaming(undefined)
+    setFocus(undefined)
+    onDay(next)
+  }
+
+  // Ends by itself at midnight, so no timer keeps running in the background.
+  const running = playing && minute < DAY_MINUTES
+  useEffect(() => {
+    if (!running) return
+    const timer = setInterval(() => setMinute(m => Math.min(DAY_MINUTES, m + PLAY_STEP)), 100)
+    return () => clearInterval(timer)
+  }, [running])
+
+  const play = () => {
+    if (running) return setPlaying(false)
+    if (minute >= DAY_MINUTES) setMinute(Math.max(0, (story.entries[0]?.minute ?? 0) - 30))
+    setPlaying(true)
+  }
+
+  const before = daysWithData.findLast(d => d < day)
+  const after = daysWithData.find(d => d > day)
+  const yearAgo = [addDays(day, -365), addDays(day, -364)].find(d => daysWithData.includes(d))
+  const here = minute < DAY_MINUTES ? placeAt(story.route, minute) : undefined
+  const saved = placeAt(story.route.filter(p => !p.photo), minute)
+  const stopNow = story.stops.findLast(s => s.from <= minute)
+  const hasAnything = story.entries.length > 0 || story.record || story.screenSeconds !== undefined || story.allDay.length > 0
+
+  return (
+    <>
+      <div className="day-picker">
+        <button className="button" onClick={() => go(before)} disabled={!before} aria-label="Earlier day">‹</button>
+        <label>
+          <b>{formatDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b>
+          <input type="date" value={day} min={daysWithData[0]} max={daysWithData.at(-1)} onChange={e => e.target.value && go(e.target.value)} aria-label="Choose a day" />
+        </label>
+        <button className="button" onClick={() => go(after)} disabled={!after} aria-label="Later day">›</button>
+      </div>
+
+      {!hasAnything ? <section className="card"><p className="small">Nothing was saved on this day.</p></section> : (
+        <>
+          <section className="card">
+            {story.route.length > 0 ? (
+              <Suspense fallback={<div className="map"><p className="map-message">Opening the map…</p></div>}>
+                <DayMap story={story} minute={minute} focus={focus} />
+              </Suspense>
+            ) : <p className="small">No places were saved on this day, so there is no map.</p>}
+
+            {story.entries.length > 0 && (
+              <div className="scrub">
+                <button className="button" onClick={play} aria-label={running ? 'Pause' : 'Play the day'}>
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d={running ? 'M4 3h3.500v12H4zM10.500 3H14v12h-3.500z' : 'M5 2.800v12.400L15 9z'} /></svg>
+                </button>
+                <input type="range" min={0} max={DAY_MINUTES} step={5} value={minute} onChange={e => { setPlaying(false); setMinute(Number(e.target.value)) }} aria-label="Time of day" aria-valuetext={minute < DAY_MINUTES ? formatClock(minute) : 'Whole day'} />
+                <output>{minute < DAY_MINUTES ? formatClock(minute) : 'Whole day'}</output>
+              </div>
+            )}
+            <Lanes story={story} minute={minute} />
+            {minute < DAY_MINUTES && <p className="card-note">{stopNow && saved ? `Last saved place: ${stopNow.spot.name}, at ${formatClock(saved.minute)}` : here ? `Last photo at ${formatClock(here.minute)}` : 'No place saved yet at this time'}</p>}
+          </section>
+
+          <section className="card"><Facts story={story} />{story.allDay.length > 0 && <p className="card-note">All day: {story.allDay.join(', ')}</p>}</section>
+
+          {story.entries.length > 0 && (
+            <section className="card">
+              <div className="card-head"><h2>What happened</h2></div>
+              <ol className="story">
+                {story.entries.map(e => (
+                  <Row
+                    key={e.id}
+                    entry={e}
+                    later={e.minute > minute}
+                    canName={e.kind === 'stop' && !data.isSample}
+                    naming={naming === e.id}
+                    onName={open => setNaming(open ? e.id : undefined)}
+                    onChoose={() => {
+                      setPlaying(false)
+                      setMinute(e.minute)
+                      if (e.at) setFocus({ ...e.at })
+                      scrollTo({ top: 0, behavior: 'smooth' })
+                    }}
+                  />
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {!story.hourly && story.topApps.length > 0 && (
+            <section className="card">
+              <div className="card-head"><h2>Most used apps</h2></div>
+              <p className="small">{story.topApps.map(a => `${a.app} ${formatDuration(a.seconds)}`).join(', ')}</p>
+            </section>
+          )}
+        </>
+      )}
+      {yearAgo && <button className="button wide" onClick={() => go(yearAgo)}>See a year earlier</button>}
+    </>
+  )
+}

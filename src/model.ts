@@ -1,0 +1,106 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useMemo } from 'react'
+import { db } from './data/db'
+import { makeSample } from './data/sample'
+import { daysBetween, toDayKey } from './data/dates'
+import type { Dataset, DayKey, DayRecord } from './data/types'
+import { findAreas, nearestArea, type Area } from './stats/areas'
+import { lastFullDay, period, type DayValue, type Period, type Range } from './stats/daily'
+import { findInsights, type Insight } from './stats/insights'
+import { findSpots, type Spot } from './stats/spots'
+
+/** What is stored on this device, or the made-up sample when nothing is stored yet. */
+export function useDataset(): Dataset | undefined {
+  const stored = useLiveQuery(async (): Promise<Dataset> => {
+    try {
+      const [days, points, screen, events, areaNames, spotNames, saved] = await Promise.all([
+        db.days.orderBy('date').toArray(),
+        db.points.orderBy('day').toArray(),
+        db.screen.orderBy('date').toArray(),
+        db.events.orderBy('day').toArray(),
+        db.areaNames.toArray(),
+        db.spotNames.toArray(),
+        db.meta.get('savedAt'),
+      ])
+      return { isSample: false, days, points, screen, events, areaNames, spotNames, savedAt: saved?.value }
+    } catch (error) {
+      console.error('Stored data could not be opened', error)
+      return { isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [] }
+    }
+  }, [])
+  return useMemo(() => {
+    if (!stored) return undefined
+    return stored.days.length || stored.points.length || stored.screen.length || stored.events.length ? stored : makeSample()
+  }, [stored])
+}
+
+export interface Model {
+  data: Dataset
+  range: Range
+  period: Period
+  /** The last day with final totals. Averages end here. */
+  lastDay: DayKey
+  /** Places need no final totals, so they are shown up to today. */
+  lastPlaceDay: DayKey
+  steps: DayValue[]
+  distance: DayValue[]
+  floors: DayValue[]
+  /** Seconds of screen time for each day. */
+  screen: DayValue[]
+  /** The day that was still in progress at the last save. */
+  unfinished?: DayRecord & { isToday: boolean }
+  areas: Area[]
+  areaOfDay: Map<DayKey, string>
+  areaOf: (place: { lat: number; lon: number }) => string
+  spots: Map<string, Spot>
+  /** The single place each save belongs to. */
+  spotOf: Map<string, string>
+  /** Every day with any data, oldest first. */
+  daysWithData: DayKey[]
+  insights: Insight[]
+}
+
+function series(days: DayRecord[], field: 'steps' | 'distanceKm' | 'floors', lastDay: DayKey): DayValue[] {
+  return days.flatMap(d => (d[field] === undefined || d.inProgress || d.date > lastDay ? [] : [{ date: d.date, value: d[field] }]))
+}
+
+/** Everything that does not depend on the chosen period. */
+function analyze(data: Dataset) {
+  const lastDay = lastFullDay(data)
+  if (!lastDay) return undefined
+  const today = toDayKey(new Date())
+  const totals = new Map<DayKey, number>()
+  for (const r of data.screen) if (r.date <= lastDay) totals.set(r.date, (totals.get(r.date) ?? 0) + r.seconds)
+  const steps = series(data.days, 'steps', lastDay)
+  const screen = [...totals].map(([date, value]) => ({ date, value }))
+  const { areas, areaOfDay } = findAreas(data.points, data.areaNames)
+  const { spots, spotOf } = findSpots(data.points, data.spotNames)
+  const daysWithData = [...new Set([...data.days.map(d => d.date), ...data.points.map(p => p.day), ...data.screen.map(r => r.date), ...data.events.map(e => e.day)])].filter(d => d <= today).sort()
+  const newest = data.days.at(-1)
+  return {
+    data, lastDay, steps, screen, areas, areaOfDay, spots, spotOf, daysWithData,
+    areaOf: (place: { lat: number; lon: number }) => nearestArea(areas, place).id,
+    lastPlaceDay: data.points.reduce((max, p) => (p.day > max && p.day <= today ? p.day : max), lastDay),
+    distance: series(data.days, 'distanceKm', lastDay),
+    floors: series(data.days, 'floors', lastDay),
+    unfinished: newest && (newest.inProgress || newest.date > lastDay) ? { ...newest, isToday: newest.date === today } : undefined,
+    insights: findInsights({ steps, screen, lastDay, home: areas[0], areaOfDay }),
+    firstDay: [data.days[0]?.date, data.points[0]?.day, screen[0]?.date].filter(d => d !== undefined).sort()[0] ?? lastDay,
+  }
+}
+
+/** Without a chosen period, it starts at 90 days, or at 30 when there is not much data yet. */
+function withPeriod(base: NonNullable<ReturnType<typeof analyze>>, chosen?: Range): Model {
+  const range = chosen ?? (daysBetween(base.firstDay, base.lastDay) < 45 ? 30 : 90)
+  return { ...base, range, period: period(range, base.lastDay, base.firstDay) }
+}
+
+export function buildModel(data: Dataset, chosen?: Range): Model | undefined {
+  const base = analyze(data)
+  return base && withPeriod(base, chosen)
+}
+
+export function useModel(data: Dataset | undefined, chosen: Range | undefined): Model | undefined {
+  const base = useMemo(() => data && analyze(data), [data])
+  return useMemo(() => base && withPeriod(base, chosen), [base, chosen])
+}

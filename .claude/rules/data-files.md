@@ -1,0 +1,26 @@
+---
+paths:
+  - "src/data/**"
+  - "src/screens/Setup.tsx"
+  - "docs/files.md"
+  - "test-data/**"
+---
+
+# Reading and storing files
+
+- [docs/files.md](../../docs/files.md) is the agreement between the shortcuts and the app. A new format changes four
+  things together: the parser, the steps in `src/screens/Setup.tsx`, the examples in `docs/files.md` and the files
+  in `test-data/Dashboard`. `tests/docs.test.ts` reads the last two.
+- Keep reading older formats. Old files stay in the person's folder and are loaded again every time.
+- Never drop a line silently. Count it and add a sentence to `problems`, with what to change in the shortcut. The
+  Data tab shows it.
+- Phones write numbers and dates in their region's way. `parseNumber` needs to know what it reads, because `5,321`
+  is five thousand steps but five and a bit kilometers.
+- Loading the same folder again must change nothing, in any order of files. When files disagree, compare their
+  `savedAt` as moments and not as text, because the phone may have changed time zones in between.
+- Clock times come from the text itself (`minutesOf`), so a trip shows the time that was on the phone there.
+  Overland tracks are the exception. They are written in UTC.
+- The phone holds real data in the `my-dashboard` database. To change its tables, add a new `this.version(n)` in
+  `db.ts` and leave the older ones alone.
+- `db.meta` also holds settings, and deleting the loaded data keeps those. Compare tables by name, because
+  `db.tables` does not contain the same object as `db.meta`.

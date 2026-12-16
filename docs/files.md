@@ -1,0 +1,130 @@
+# Files the app reads
+
+The shortcuts write these files and the app reads them. The **Data** tab in the app has the steps for each shortcut.
+A file is recognized by how its name starts, and everything else in the folder is ignored.
+
+The examples below are part of the tests, so they always match what the app can read.
+
+## For every file
+
+- Plain text, one thing per line.
+- Dates are ISO 8601 in the phone's own time, such as `2026-12-16T08:00:00+01:00`. The part after the time is optional.
+- Numbers may be written the way the phone's region writes them, such as `5,321` steps or `4,2` km.
+- A line that can't be read is counted and reported on the Data tab. The rest of the file is still used.
+- Saves may overlap, and they should: that repairs gaps. Loading the same files again changes nothing.
+
+## Steps, distance and floors: `health…`
+
+`saved` with the time of saving. Then for each measure its name, a list of dates and a list of values.
+
+```text health-2026-12-16.txt
+saved 2026-12-16T21:30:00
+steps
+2026-12-13T00:00:00
+2026-12-14T00:00:00
+2026-12-15T00:00:00
+2026-12-16T00:00:00
+4102
+8012
+6540
+5321
+distance km
+2026-12-13T00:00:00
+2026-12-14T00:00:00
+2026-12-15T00:00:00
+2026-12-16T00:00:00
+2.9
+5.8
+4.6
+3.7
+floors
+2026-12-14T00:00:00
+2026-12-16T00:00:00
+6
+3
+```
+
+- Any measure can be missing. Distance can also be `distance mi` or `distance m`.
+- There must be one value per day. Repeated days mean the shortcut isn't grouping by day, and that measure is refused.
+- **The oldest day is dropped** when the file covers three days or more. "The last 7 days" starts at the time of
+  saving, so it cuts that day short.
+- **The highest total wins** when files disagree. A day's total only grows, so the highest one is the most complete.
+- The day of saving counts as unfinished. It stays out of averages until a later save includes it.
+- Health leaves out days without stairs. They count as zero floors if the file has floors at all.
+
+## Places: `location…`
+
+One place per line: date, latitude, longitude and city. Weather, battery and song can follow in any order.
+
+```text location.txt
+2026-12-16T08:00:00 | 52.36639 | 4.90339 | Amsterdam
+2026-12-16T13:00:00 | 52.34026 | 4.87383 | Amsterdam | weather 9°C Light rain | battery 64% | song Blue in Green
+2026-12-16T19:00:00 | 52.36671 | 4.90443
+```
+
+- The same file grows with every save.
+- Saves within 200 meters of each other count as one place, and within about 30 km as one area.
+
+## Photo places: `photos…`
+
+One photo per line. Only dates and positions are saved, not the pictures.
+
+```text photos-2026-12-16.txt
+2026-12-13T15:20:00 | 48.2082 | 16.3738
+2026-12-13T15:31:00 | 48.2091 | 16.3752
+```
+
+## Screen time: `screentime-<day>`
+
+The day is in the file name, because the text doesn't contain it. One app per line, as Apple's action writes it.
+
+```text screentime-2026-12-14.txt
+Safari (1h 35m)
+Messages (25m)
+Maps (4m)
+```
+
+With `hour` lines in between, the app knows when each app was used. `hour 8` means from 8:00 to 9:00.
+
+```text screentime-2026-12-15.txt
+hour 8
+Safari (10m)
+Mail (5m)
+hour 9
+hour 21
+Safari (30m)
+```
+
+- A file replaces everything that was stored for that day.
+- English and German time units are understood. A phone set to another language gets a message on the Data tab.
+
+## Calendar: `calendar…`
+
+`saved` with the time of saving, then one event per line: start, end and title.
+
+```text calendar-2026-12-16.txt
+saved 2026-12-16T21:00:00
+2026-12-14T09:30:00 | 2026-12-14T10:00:00 | Team check-in
+2026-12-15T14:00:00 | 2026-12-15T15:00:00 | Project review
+2026-12-16 | 2026-12-16 | Public holiday
+```
+
+- **The newest file decides each day,** so moved and deleted events disappear. The oldest day of a file that covers
+  three days or more is cut off, so it can only add events.
+- An event without times, or one that starts at midnight and lasts about a day, counts as all day.
+
+## Location tracks: `*.geojson`
+
+Daily files from the free app [Overland](https://overland.p3k.app/icloud), for anyone who wants more detail than the
+location shortcut gives. Times are in UTC here, and the app turns them into local time. Points close together in
+time and space are thinned out.
+
+```json 2026-12-16.geojson
+{
+  "type": "FeatureCollection",
+  "features": [
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [4.90339, 52.36639] }, "properties": { "timestamp": "2026-12-16T07:00:00Z" } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [4.87383, 52.34026] }, "properties": { "timestamp": "2026-12-16T08:10:00Z" } }
+  ]
+}
+```

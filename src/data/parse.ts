@@ -1,0 +1,304 @@
+import { isIsoDate, toDayKey } from './dates'
+import type { CalendarEvent, DayRecord, FileKind, ParsedFile, PlacePoint, PointSource, ScreenRecord } from './types'
+
+const ISO_HINT = 'In the shortcut, tap the date and set Date Format to ISO 8601.'
+
+export function fileKind(name: string): FileKind {
+  const n = name.toLowerCase()
+  if (n.endsWith('.geojson')) return 'track'
+  if (n.startsWith('health')) return 'health'
+  if (n.startsWith('location')) return 'location'
+  if (n.startsWith('photos')) return 'photos'
+  if (n.startsWith('screentime')) return 'screentime'
+  if (n.startsWith('calendar')) return 'calendar'
+  return 'unknown'
+}
+
+/** iCloud leaves a stand-in like ".health-2026-12-16.txt.icloud" for a file that is not on the phone yet. */
+export const isNotDownloaded = (name: string) => /^\..+\.icloud$/i.test(name)
+
+const empty = (kind: FileKind): ParsedFile => ({ kind, days: [], points: [], screen: [], events: [], problems: [] })
+
+const linesOf = (text: string) =>
+  text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).map(l => l.replace(/[\u00A0\u202F]/g, ' ').trim()).filter(Boolean)
+
+/**
+ * Reads a number the way the phone's region writes it. "5,321" is five thousand steps,
+ * but "5,321" kilometers is five and a bit, so the caller says which kind it expects.
+ */
+export function parseNumber(text: string, expect: 'whole' | 'decimal'): number | undefined {
+  const raw = text.trim().replace(/\u2212/g, '-').replace(/[\s'’]/g, '').match(/^-?[\d.,]*\d/)?.[0]
+  if (!raw) return undefined
+  let plain: string
+  if (expect === 'whole' && /^-?\d{1,3}(?:[.,]\d{3})+$/.test(raw)) {
+    plain = raw.replace(/[.,]/g, '')
+  } else {
+    const decimalAt = Math.max(raw.lastIndexOf('.'), raw.lastIndexOf(','))
+    plain = decimalAt < 0 ? raw : `${raw.slice(0, decimalAt).replace(/[.,]/g, '')}.${raw.slice(decimalAt + 1)}`
+  }
+  const value = Number(plain)
+  if (!Number.isFinite(value)) return undefined
+  return expect === 'whole' ? Math.round(value) : value
+}
+
+type Metric = 'steps' | 'distanceKm' | 'floors'
+
+function metricHeader(line: string): { metric: Metric; scale: number } | undefined {
+  const m = line.toLowerCase().match(/^(steps|distance|floors)(?:\s*\(?(km|mi|m)\)?)?:?$/)
+  if (!m) return undefined
+  if (m[1] === 'steps') return { metric: 'steps', scale: 1 }
+  if (m[1] === 'floors') return { metric: 'floors', scale: 1 }
+  return { metric: 'distanceKm', scale: m[2] === 'mi' ? 1.609344 : m[2] === 'm' ? 0.001 : 1 }
+}
+
+/** More than anyone manages in a day. A larger number means its decimal mark was taken for a thousands mark. */
+const DAILY_LIMIT = { steps: 200_000, floors: 2_000 }
+
+function readValue(line: string, metric: Metric): number | undefined {
+  if (!/^[\d.,'’\s]+(?:[a-z/ ]*)$/i.test(line)) return undefined
+  if (metric === 'distanceKm') return parseNumber(line, 'decimal')
+  const value = parseNumber(line, 'whole')
+  if (value === undefined || value <= DAILY_LIMIT[metric]) return value
+  return Math.round(parseNumber(line, 'decimal')!)
+}
+
+interface Block { name: string; metric: Metric; scale: number; dates: string[]; values: number[] }
+
+const counted = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+function problemWith({ name, dates, values }: Block): string | undefined {
+  if (dates.length !== values.length) {
+    return `${name}: found ${counted(dates.length, 'date')} but ${counted(values.length, 'value')}, so this part was skipped.`
+  }
+  if (new Set(dates.map(d => d.slice(0, 10))).size < dates.length) {
+    return `${name}: some days appear more than once, so this part was skipped. In the shortcut, set Group by to Day in Find Health Samples.`
+  }
+  return undefined
+}
+
+/**
+ * Health files hold one block per measure: its name, then a list of dates, then a list of values.
+ *   steps / 2026-12-15 / 2026-12-16 / 8012 / 5321
+ */
+export function parseHealth(text: string): ParsedFile {
+  const out = empty('health')
+  const blocks: Block[] = []
+  let strayLines = 0
+
+  for (const line of linesOf(text)) {
+    const block = blocks.at(-1)
+    const saved = line.match(/^saved:?\s+(\S+)/i)
+    const header = metricHeader(line)
+    if (saved) {
+      if (isIsoDate(saved[1])) out.savedAt = saved[1]
+    } else if (header) {
+      blocks.push({ name: line.replace(/:$/, ''), ...header, dates: [], values: [] })
+    } else if (block && isIsoDate(line)) {
+      block.dates.push(line)
+    } else {
+      const value = block && readValue(line, block.metric)
+      if (value === undefined) strayLines++
+      else block!.values.push(value)
+    }
+  }
+
+  // "The last 7 days" starts at the time of saving, so the oldest day in a file is usually cut off partway.
+  // It is left out, because the save before this one has it in full. A missing day beats a wrong one.
+  const daysInFile = [...new Set(blocks.flatMap(b => b.dates.map(d => d.slice(0, 10))))].sort()
+  const cutOff = daysInFile.length >= 3 ? daysInFile[0] : undefined
+
+  const byDay = new Map<string, DayRecord>()
+  let hasFloors = false
+  for (const block of blocks) {
+    const problem = problemWith(block)
+    if (problem) {
+      out.problems.push(problem)
+      continue
+    }
+    if (block.metric === 'floors' && block.dates.length) hasFloors = true
+    block.dates.forEach((date, i) => {
+      const day = date.slice(0, 10)
+      if (day === cutOff) return
+      const value = block.values[i] * block.scale
+      byDay.set(day, { ...byDay.get(day), date: day, [block.metric]: block.metric === 'distanceKm' ? Math.round(value * 1000) / 1000 : value })
+    })
+  }
+
+  for (const record of byDay.values()) {
+    // Health leaves out days without any stairs. They count as zero, or the average would be too high.
+    if (hasFloors && record.steps !== undefined) record.floors ??= 0
+    if (out.savedAt && record.date >= out.savedAt.slice(0, 10)) record.inProgress = true
+  }
+
+  if (strayLines) out.problems.push(`${counted(strayLines, 'line')} could not be read. ${ISO_HINT}`)
+  out.days = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date))
+  if (!out.days.length && !out.problems.length) out.problems.push('No Health data inside. The iPhone may have been locked when it was saved.')
+  return out
+}
+
+const validPosition = (lat?: number, lon?: number): lat is number =>
+  lat !== undefined && lon !== undefined && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)
+
+export function makePoint(time: string, day: string, lat: number, lon: number, source: PointSource, city?: string): PlacePoint {
+  return { key: `${time}|${lat.toFixed(5)}|${lon.toFixed(5)}`, time, day, lat, lon, source, ...(city ? { city } : {}) }
+}
+
+/** Extras are written with their name in front, such as "weather 12°C Cloudy", so their order does not matter. */
+const EXTRA = /^(weather|battery|song)\s*:?\s+(.+)$/i
+
+function readExtras(fields: string[]) {
+  const extras: Pick<PlacePoint, 'weather' | 'battery' | 'song'> = {}
+  for (const field of fields) {
+    const m = field.match(EXTRA)
+    if (m) extras[m[1].toLowerCase() as keyof typeof extras] = m[2]
+  }
+  return extras
+}
+
+/** One place per line: date | latitude | longitude | city, then any extras. Only the first three are required. */
+export function parsePlaces(text: string, source: 'log' | 'photo'): ParsedFile {
+  const out = empty(source === 'log' ? 'location' : 'photos')
+  let badDates = 0
+  let badLines = 0
+  for (const line of linesOf(text)) {
+    const [time = '', latText = '', lonText = '', ...more] = line.split('|').map(part => part.trim())
+    const city = more[0] && !EXTRA.test(more[0]) ? more[0] : undefined
+    const lat = parseNumber(latText, 'decimal')
+    const lon = parseNumber(lonText, 'decimal')
+    if (!validPosition(lat, lon)) badLines++
+    else if (!isIsoDate(time)) badDates++
+    else out.points.push({ ...makePoint(time, time.slice(0, 10), lat, lon!, source, city), ...readExtras(more) })
+  }
+  if (badDates) out.problems.push(`${badDates} ${badDates === 1 ? 'place has a date' : 'places have dates'} that could not be read. ${ISO_HINT}`)
+  if (badLines) out.problems.push(`${badLines} ${badLines === 1 ? 'line has' : 'lines have'} no usable position and ${badLines === 1 ? 'was' : 'were'} skipped.`)
+  return out
+}
+
+/** Short and long unit names, so an unknown one is reported instead of being counted wrongly. */
+const UNIT_SECONDS: [RegExp, number][] = [
+  [/^(?:h|hrs?|hours?|std)$/i, 3600],
+  [/^(?:m|mins?|minutes?)$/i, 60],
+  [/^(?:s|secs?|seconds?|sek)$/i, 1],
+]
+
+/**
+ * One app per line, as the Screen Time action writes it: "Safari (1h 35m)". The day comes from the file name.
+ * A line such as "hour 8" starts the apps used between 8:00 and 9:00.
+ */
+export function parseScreenTime(text: string, name: string): ParsedFile {
+  const out = empty('screentime')
+  const date = name.match(/\d{4}-\d{2}-\d{2}/)?.[0]
+  if (!date || !isIsoDate(date)) {
+    out.problems.push('The file name has no date that can be used. It should look like screentime-2026-12-15.txt.')
+    return out
+  }
+  const byApp = new Map<string, number>()
+  const byHour = new Map<string, number[]>()
+  let hour: number | undefined
+  let unread = 0
+  for (const line of linesOf(text)) {
+    const header = line.match(/^hour\s+(\d{1,2})(?::00)?$/i)
+    if (header && Number(header[1]) < 24) {
+      hour = Number(header[1])
+      continue
+    }
+    const m = line.match(/^(.*\S)\s*\(([^()]*)\)$/)
+    let seconds = 0
+    for (const [, amount, unit] of (m?.[2] ?? '').matchAll(/(\d+)\s*([a-z]+)/gi)) {
+      seconds += Number(amount) * (UNIT_SECONDS.find(([name]) => name.test(unit))?.[1] ?? NaN)
+    }
+    if (!m || !seconds) {
+      unread++
+      continue
+    }
+    byApp.set(m[1], (byApp.get(m[1]) ?? 0) + seconds)
+    if (hour !== undefined) {
+      const hours = byHour.get(m[1]) ?? Array<number>(24).fill(0)
+      hours[hour] += seconds
+      byHour.set(m[1], hours)
+    }
+  }
+  if (unread) out.problems.push(`${unread} ${unread === 1 ? 'line' : 'lines'} could not be read as an app with a time, such as "Safari (1h 35m)".`)
+  out.screen = [...byApp].map(([app, seconds]): ScreenRecord => ({ date, app, seconds, ...(byHour.has(app) ? { byHour: byHour.get(app) } : {}) }))
+  return out
+}
+
+/** One event per line: start | end | title. The first line can say when the file was saved. */
+export function parseCalendar(text: string): ParsedFile {
+  const out = empty('calendar')
+  let unread = 0
+  for (const line of linesOf(text)) {
+    const saved = line.match(/^saved:?\s+(\S+)/i)
+    if (saved && !line.includes('|')) {
+      if (isIsoDate(saved[1])) out.savedAt = saved[1]
+      continue
+    }
+    const [start = '', end = '', ...title] = line.split('|').map(part => part.trim())
+    if (!isIsoDate(start) || !isIsoDate(end)) {
+      unread++
+      continue
+    }
+    const hours = (Date.parse(end) - Date.parse(start)) / 3_600_000
+    out.events.push({
+      key: `${start}|${end}|${title.join(' | ')}`,
+      day: start.slice(0, 10),
+      start,
+      end,
+      title: title.join(' | ') || 'Untitled event',
+      allDay: start.length === 10 || (/[T ]00:00/.test(start) && hours > 23),
+      savedAt: '',
+    })
+  }
+  out.events = out.events.map((e): CalendarEvent => ({ ...e, savedAt: out.savedAt ?? '' }))
+  if (unread) out.problems.push(`${counted(unread, 'line')} could not be read as an event. ${ISO_HINT}`)
+  return out
+}
+
+const EARTH_KM = 6371
+const rad = (deg: number) => (deg * Math.PI) / 180
+
+export function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number) {
+  const h = Math.sin(rad(bLat - aLat) / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(rad(bLon - aLon) / 2) ** 2
+  return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
+/** GeoJSON tracks, such as the daily files from Overland. Thinned, because raw tracks hold a point per second. */
+export function parseTrack(text: string): ParsedFile {
+  const out = empty('track')
+  let data: { features?: unknown; locations?: unknown }
+  try {
+    data = JSON.parse(text)
+  } catch {
+    out.problems.push('This file is damaged or not finished syncing.')
+    return out
+  }
+  const features = (Array.isArray(data?.features) ? data.features : Array.isArray(data?.locations) ? data.locations : []) as {
+    geometry?: { type?: string; coordinates?: number[] }
+    properties?: { timestamp?: string }
+  }[]
+  let last: { at: number; lat: number; lon: number } | undefined
+  for (const f of features) {
+    const [lon, lat] = f?.geometry?.type === 'Point' ? (f.geometry.coordinates ?? []) : []
+    const time = f?.properties?.timestamp
+    const at = time ? Date.parse(time) : NaN
+    if (!validPosition(lat, lon) || !Number.isFinite(at)) continue
+    if (last && at - last.at < 600_000 && distanceKm(last.lat, last.lon, lat, lon) < 0.25) continue
+    last = { at, lat, lon }
+    out.points.push(makePoint(time!, toDayKey(new Date(at)), lat, lon, 'track'))
+  }
+  if (!out.points.length) out.problems.push('No positions found inside.')
+  return out
+}
+
+export function parseFile(name: string, text: string): ParsedFile {
+  const kind = fileKind(name)
+  switch (kind) {
+    case 'health': return parseHealth(text)
+    case 'location': return parsePlaces(text, 'log')
+    case 'photos': return parsePlaces(text, 'photo')
+    case 'screentime': return parseScreenTime(text, name)
+    case 'calendar': return parseCalendar(text)
+    case 'track': return parseTrack(text)
+    default: return empty('unknown')
+  }
+}

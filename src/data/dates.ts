@@ -1,0 +1,48 @@
+import type { DayKey } from './types'
+
+const DAY_MS = 86_400_000
+
+export function toDayKey(d: Date): DayKey {
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  return `${d.getFullYear()}-${month}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** True for text that starts with a date that really exists, with or without a time after it. */
+export function isIsoDate(text: string) {
+  if (!/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}.*)?$/.test(text)) return false
+  const day = text.slice(0, 10)
+  const parsed = new Date(`${day}T00:00:00Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day
+}
+
+/** Days are handled in UTC so that clock changes never add or drop one. */
+const dayNumber = (day: DayKey) => Math.round(Date.parse(`${day}T00:00:00Z`) / DAY_MS)
+
+export const addDays = (day: DayKey, n: number): DayKey =>
+  new Date((dayNumber(day) + n) * DAY_MS).toISOString().slice(0, 10)
+
+export const daysBetween = (from: DayKey, to: DayKey) => dayNumber(to) - dayNumber(from)
+
+/** 0 = Monday … 6 = Sunday. */
+export const weekday = (day: DayKey) => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7
+
+export const isWeekend = (day: DayKey) => weekday(day) >= 5
+
+export const weekStart = (day: DayKey): DayKey => addDays(day, -weekday(day))
+
+/** Minutes since midnight, as the clock on the phone showed it. Tracks are saved in UTC, so those are converted. */
+export function minutesOf(time: string, isUtc = false) {
+  if (isUtc) {
+    const local = new Date(time)
+    return local.getHours() * 60 + local.getMinutes()
+  }
+  const m = time.match(/[T ](\d{2}):(\d{2})/)
+  return m ? Number(m[1]) * 60 + Number(m[2]) : 0
+}
+
+export const formatClock = (minutes: number) =>
+  new Date(Date.UTC(2000, 0, 1, 0, minutes)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+
+export function formatDay(day: DayKey, options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { ...options, timeZone: 'UTC' })
+}

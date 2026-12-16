@@ -1,0 +1,137 @@
+import { addDays, minutesOf } from '../data/dates'
+import type { CalendarEvent, Dataset, DayKey, DayRecord, PlacePoint } from '../data/types'
+import { formatDuration } from '../ui/format'
+import type { Spot } from './spots'
+
+export const DAY_MINUTES = 1440
+/** Hours with less screen time than this stay out of the list, or it would be mostly noise. */
+const BUSY_HOUR_SECONDS = 20 * 60
+
+export interface Stop {
+  spot: Spot
+  /** Where it was saved that day, which can be some way from the spot's usual position. */
+  lat: number
+  lon: number
+  from: number
+  to: number
+}
+
+export type EntryKind = 'stop' | 'event' | 'photos' | 'screen'
+
+/** One line in the day's story. */
+export interface Entry {
+  id: string
+  kind: EntryKind
+  minute: number
+  until?: number
+  title: string
+  detail?: string
+  spot?: Spot
+  at?: { lat: number; lon: number }
+}
+
+export interface RoutePoint { minute: number; lat: number; lon: number; photo: boolean }
+
+export interface DayStory {
+  day: DayKey
+  record?: DayRecord
+  route: RoutePoint[]
+  stops: Stop[]
+  events: { title: string; from: number; to: number }[]
+  allDay: string[]
+  screenSeconds?: number
+  /** Seconds on screen for each hour, when it was saved hour by hour. */
+  hourly?: number[]
+  topApps: { app: string; seconds: number }[]
+  weather?: string
+  photos: number
+  entries: Entry[]
+}
+
+type DaySource = Pick<Dataset, 'days' | 'points' | 'screen' | 'events'>
+
+const minuteOf = (p: PlacePoint) => minutesOf(p.time, p.source === 'track')
+
+/** The last day an event covers. One that ends at midnight does not reach into the day that starts there. */
+function lastDayOf(e: CalendarEvent): DayKey {
+  const endDay = e.end.slice(0, 10)
+  return endDay > e.day && e.end.length > 10 && minutesOf(e.end) === 0 ? addDays(endDay, -1) : endDay
+}
+
+/** The part of an event that falls on this day. */
+function eventTimes(e: CalendarEvent, day: DayKey) {
+  const from = day === e.day ? minutesOf(e.start) : 0
+  const to = day === e.end.slice(0, 10) ? minutesOf(e.end) : DAY_MINUTES
+  return { title: e.title, from, to: Math.max(from, to) }
+}
+
+/** Everything known about one day, put in order. */
+export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, spotOf: Map<string, string>): DayStory {
+  const points = data.points.filter(p => p.day === day).map(p => ({ ...p, minute: minuteOf(p), spot: spots.get(spotOf.get(p.key)!)! })).sort((a, b) => a.minute - b.minute)
+  const screen = data.screen.filter(r => r.date === day).sort((a, b) => b.seconds - a.seconds)
+  const dayEvents = data.events.filter(e => e.day <= day && day <= lastDayOf(e))
+  const events = dayEvents.filter(e => !e.allDay).map(e => eventTimes(e, day)).sort((a, b) => a.from - b.from)
+  const entries: Entry[] = []
+
+  const stops: Stop[] = []
+  for (const p of points.filter(p => p.source !== 'photo')) {
+    const last = stops.at(-1)
+    if (last && last.spot.id === p.spot.id) last.to = p.minute
+    else stops.push({ spot: p.spot, lat: p.lat, lon: p.lon, from: p.minute, to: p.minute })
+  }
+  stops.forEach((s, i) => {
+    const here = points.filter(p => p.source !== 'photo' && p.minute >= s.from && p.minute <= s.to)
+    const weather = here.find(p => p.weather)?.weather
+    const song = here.find(p => p.song)?.song
+    const battery = here.find(p => p.battery)?.battery
+    entries.push({
+      id: `stop-${i}`, kind: 'stop', minute: s.from, until: s.to > s.from ? s.to : undefined,
+      title: s.spot.name, spot: s.spot, at: { lat: s.lat, lon: s.lon },
+      detail: [weather, song && `Playing ${song}`, battery && `Battery ${battery.replace(/%$/, '')}%`].filter(Boolean).join(' · ') || undefined,
+    })
+  })
+
+  const groups: (Stop & { count: number })[] = []
+  for (const p of points.filter(p => p.source === 'photo')) {
+    const last = groups.at(-1)
+    if (last && last.spot.id === p.spot.id && p.minute - last.to <= 60) [last.to, last.count] = [p.minute, last.count + 1]
+    else groups.push({ spot: p.spot, lat: p.lat, lon: p.lon, from: p.minute, to: p.minute, count: 1 })
+  }
+  groups.forEach((g, i) => entries.push({
+    id: `photos-${i}`, kind: 'photos', minute: g.from, until: g.to > g.from ? g.to : undefined,
+    title: g.count === 1 ? '1 photo' : `${g.count} photos`, detail: g.spot.name, spot: g.spot, at: { lat: g.lat, lon: g.lon },
+  }))
+
+  events.forEach((e, i) => entries.push({ id: `event-${i}`, kind: 'event', minute: e.from, until: e.to > e.from ? e.to : undefined, title: e.title }))
+
+  const withHours = screen.filter(r => r.byHour)
+  const hourly = withHours.length ? Array.from({ length: 24 }, (_, h) => withHours.reduce((sum, r) => sum + r.byHour![h], 0)) : undefined
+  hourly?.forEach((seconds, h) => {
+    if (seconds < BUSY_HOUR_SECONDS) return
+    const apps = [...withHours].sort((a, b) => b.byHour![h] - a.byHour![h]).slice(0, 2).filter(r => r.byHour![h] > 60)
+    entries.push({
+      id: `screen-${h}`, kind: 'screen', minute: h * 60, until: h * 60 + 60,
+      title: `${formatDuration(seconds)} on screen`,
+      detail: apps.map(r => `${r.app} ${formatDuration(r.byHour![h])}`).join(', '),
+    })
+  })
+
+  const order: EntryKind[] = ['stop', 'event', 'photos', 'screen']
+  return {
+    day,
+    record: data.days.find(d => d.date === day),
+    route: points.map(p => ({ minute: p.minute, lat: p.lat, lon: p.lon, photo: p.source === 'photo' })),
+    stops,
+    events,
+    allDay: dayEvents.filter(e => e.allDay).map(e => e.title),
+    screenSeconds: screen.length ? screen.reduce((sum, r) => sum + r.seconds, 0) : undefined,
+    hourly,
+    topApps: screen.slice(0, 5).map(r => ({ app: r.app, seconds: r.seconds })),
+    weather: points.find(p => p.weather && p.minute >= 11 * 60)?.weather ?? points.find(p => p.weather)?.weather,
+    photos: points.filter(p => p.source === 'photo').length,
+    entries: entries.sort((a, b) => a.minute - b.minute || order.indexOf(a.kind) - order.indexOf(b.kind)),
+  }
+}
+
+/** Where the person was at a given minute: the last save before it. Nothing is guessed between saves. */
+export const placeAt = (route: RoutePoint[], minute: number) => route.findLast(p => p.minute <= minute)

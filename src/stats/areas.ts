@@ -1,0 +1,92 @@
+import { distanceKm } from '../data/parse'
+import type { AreaName, DayKey, PlacePoint } from '../data/types'
+
+/** Points this close to a busy spot count as the same area, roughly a city with its suburbs. */
+export const AREA_KM = 30
+const CELL_DEG = 0.1
+
+export interface Area {
+  id: string
+  lat: number
+  lon: number
+  name: string
+  named: boolean
+  /** Whether the person chose this name, instead of it coming from a file. */
+  ownName: boolean
+  days: number
+  firstDay: DayKey
+  lastDay: DayKey
+}
+
+const coordinates = (lat: number, lon: number) =>
+  `${Math.abs(lat).toFixed(1)}°${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(1)}°${lon < 0 ? 'W' : 'E'}`
+
+/** Groups places into areas, starting from the spot with the most points. */
+export function findAreas(points: PlacePoint[], names: AreaName[]) {
+  const cells = new Map<string, { lat: number; lon: number; count: number }>()
+  for (const p of points) {
+    const key = `${Math.round(p.lat / CELL_DEG)},${Math.round(p.lon / CELL_DEG)}`
+    const c = cells.get(key) ?? { lat: 0, lon: 0, count: 0 }
+    cells.set(key, { lat: c.lat + p.lat, lon: c.lon + p.lon, count: c.count + 1 })
+  }
+  const centres: { lat: number; lon: number }[] = []
+  for (const c of [...cells.values()].sort((a, b) => b.count - a.count)) {
+    const lat = c.lat / c.count
+    const lon = c.lon / c.count
+    if (!centres.some(a => distanceKm(a.lat, a.lon, lat, lon) <= AREA_KM)) centres.push({ lat, lon })
+  }
+
+  const groups = centres.map(() => ({ days: new Map<DayKey, number>(), cities: new Map<string, number>() }))
+  for (const p of points) {
+    let best = 0
+    let bestKm = Infinity
+    centres.forEach((a, i) => {
+      const km = distanceKm(a.lat, a.lon, p.lat, p.lon)
+      if (km < bestKm) [best, bestKm] = [i, km]
+    })
+    const g = groups[best]
+    g.days.set(p.day, (g.days.get(p.day) ?? 0) + 1)
+    if (p.city) g.cities.set(p.city, (g.cities.get(p.city) ?? 0) + 1)
+  }
+
+  // Each day belongs to the area where most of its points are.
+  const busiest = new Map<DayKey, { area: number; count: number }>()
+  groups.forEach((g, area) => g.days.forEach((count, day) => {
+    if (count > (busiest.get(day)?.count ?? 0)) busiest.set(day, { area, count })
+  }))
+
+  const areas = centres.map((c, i): Area => {
+    const days = [...groups[i].days.keys()].sort()
+    const given = names
+      .map(n => ({ name: n.name, km: distanceKm(n.lat, n.lon, c.lat, c.lon) }))
+      .filter(n => n.km <= AREA_KM)
+      .sort((a, b) => a.km - b.km)[0]?.name
+    const city = [...groups[i].cities].sort((a, b) => b[1] - a[1])[0]?.[0]
+    return {
+      id: `${c.lat.toFixed(1)},${c.lon.toFixed(1)}`,
+      lat: c.lat,
+      lon: c.lon,
+      name: given ?? city ?? `Near ${coordinates(c.lat, c.lon)}`,
+      named: Boolean(given ?? city),
+      ownName: Boolean(given),
+      days: days.length,
+      firstDay: days[0],
+      lastDay: days.at(-1)!,
+    }
+  })
+  const areaOfDay = new Map([...busiest].map(([day, b]) => [day, areas[b.area].id]))
+  return { areas: [...areas].sort((a, b) => b.days - a.days), areaOfDay }
+}
+
+/** The area whose center is closest. There is always one, because every save belongs to an area. */
+export const nearestArea = (areas: Area[], { lat, lon }: { lat: number; lon: number }) =>
+  areas.reduce((best, a) => (distanceKm(a.lat, a.lon, lat, lon) < distanceKm(best.lat, best.lon, lat, lon) ? a : best))
+
+/** How many days were spent mostly in each area. */
+export function daysPerArea(areaOfDay: Map<DayKey, string>, from: DayKey, to: DayKey) {
+  const days = new Map<string, number>()
+  areaOfDay.forEach((area, day) => {
+    if (day >= from && day <= to) days.set(area, (days.get(area) ?? 0) + 1)
+  })
+  return days
+}
