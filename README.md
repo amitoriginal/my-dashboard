@@ -7,6 +7,9 @@ It has never once brought this up, so I built a web page that does.
 
 <sub>The person in the pictures is made up, and so are the 7,123 steps a day. Map by [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright).</sub>
 
+**[Open the app](https://amitoriginal.github.io/my-dashboard/).** It starts with the made-up person, so you can look around
+before telling it anything about yourself.
+
 ## What you get
 
 - **Day:** replay any day on a map, with its meetings, photos and screen time. Press play and watch yourself go to

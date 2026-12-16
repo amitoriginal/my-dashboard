@@ -24,7 +24,7 @@ makes any of these files untrue, correct it in the same commit.
 | `npm run phone` | Build it and serve it to an iPhone on the same Wi-Fi |
 | `npm run lint`, `npm test`, `npm run build` | Run all three before a commit. `build` also checks types |
 
-A push to `main` publishes the app (`.github/workflows/publish.yml`).
+A push to `main` publishes the app to https://amitoriginal.github.io/my-dashboard/ (`.github/workflows/publish.yml`).
 
 ## Rules
 

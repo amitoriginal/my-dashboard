@@ -2,6 +2,8 @@
 
 Last updated on 16 December 2026. Correct this file whenever something below changes.
 
+The app is live at https://amitoriginal.github.io/my-dashboard/, published that day.
+
 ## What works, and where it was checked
 
 | Part | Checked on |
@@ -9,7 +11,7 @@ Last updated on 16 December 2026. Correct this file whenever something below cha
 | Loading a folder from iCloud Drive | An iPhone, in the browser |
 | Day, Map, Trends and Data, light and dark | A laptop, at iPhone size |
 | Street map in 2D and 3D, also when it is slow, missing or altered | A laptop |
-| Opening the app without internet, with its data, maps and charts | A laptop |
+| Opening the published app without internet, with its data, maps and charts | A laptop |
 | Reading made-up files in every format | Automatic tests |
 
 ## Not tried on an iPhone yet
@@ -23,7 +25,7 @@ Last updated on 16 December 2026. Correct this file whenever something below cha
 
 ## Next
 
-1. Add the app to the Home Screen and try the street map.
+1. Open the live address on the iPhone, add it to the Home Screen, and try the street map there.
 2. Build the **Save places** shortcut first, because missed places can't be filled in later. Screen time comes second,
    because the iPhone keeps only about four weeks of it.
 3. Load the first real files and correct the instructions where they were wrong.
