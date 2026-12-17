@@ -146,10 +146,18 @@ export const nameArea = (area: Omit<AreaName, 'name'>, name: string) => rename(d
 /** The same for a single place, such as home or work. */
 export const nameSpot = (spot: Omit<AreaName, 'name'>, name: string) => rename(db.spotNames, SPOT_KM, spot, name)
 
+/** Remembers which city is home. */
+export const chooseHome = ({ lat, lon }: { lat: number; lon: number }) => db.meta.put({ key: 'home', value: `${lat},${lon}` })
+
+export async function readHome() {
+  const [lat, lon] = (await db.meta.get('home'))?.value.split(',').map(Number) ?? []
+  return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : undefined
+}
+
 export async function deleteEverything() {
-  // Settings are kept, because they are choices and not loaded data.
+  // Settings are kept, because they are choices and not loaded data. The home city says where someone lives, so it goes too.
   await db.transaction('rw', db.tables, async () => {
     await Promise.all(db.tables.filter(t => t.name !== 'meta').map(t => t.clear()))
-    await db.meta.bulkDelete(['savedAt', 'loadedAt'])
+    await db.meta.bulkDelete(['savedAt', 'loadedAt', 'home'])
   })
 }

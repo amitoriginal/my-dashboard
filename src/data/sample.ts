@@ -1,22 +1,32 @@
 import { randomFrom } from '../stats/daily'
-import { addDays, isWeekend, toDayKey } from './dates'
+import { addDays, daysBetween, isWeekend, toDayKey, weekday, weekStart } from './dates'
 import { makePoint } from './parse'
 import type { CalendarEvent, Dataset, DayKey, DayRecord, PlacePoint, ScreenRecord } from './types'
 
-const HOME = { city: 'Lisbon', lat: 38.7223, lon: -9.1393 }
+/** The made-up person works in one city and spends the weekends at home in another, with a longer trip now and then. */
+const HOME = { city: 'Porto', lat: 41.1496, lon: -8.611 }
+const WORK = { city: 'Lisbon', lat: 38.7223, lon: -9.1393 }
+/** Where the train between them stops on the way. */
+const HALFWAY = { city: 'Coimbra', lat: 40.2033, lon: -8.4103 }
 const TRIPS = [
-  { city: 'Porto', lat: 41.1496, lon: -8.611, startsAgo: 24, days: 4 },
-  { city: 'Madrid', lat: 40.4168, lon: -3.7038, startsAgo: 71, days: 5 },
-  { city: 'Lagos', lat: 37.1028, lon: -8.6742, startsAgo: 139, days: 12 },
-  { city: 'Paris', lat: 48.8566, lon: 2.3522, startsAgo: 236, days: 6 },
-  { city: 'Porto', lat: 41.1496, lon: -8.611, startsAgo: 312, days: 3 },
+  { city: 'Madrid', lat: 40.4168, lon: -3.7038, startsAgo: 35, days: 4 },
+  { city: 'Lagos', lat: 37.1028, lon: -8.6742, startsAgo: 71, days: 5 },
+  { city: 'Paris', lat: 48.8566, lon: 2.3522, startsAgo: 139, days: 9 },
+  { city: 'Madrid', lat: 40.4168, lon: -3.7038, startsAgo: 199, days: 5 },
+  { city: 'Madrid', lat: 40.4168, lon: -3.7038, startsAgo: 283, days: 6 },
 ]
-/** Four everyday spots near home, as offsets in degrees: home, work, gym, park. */
-const SPOTS = [[0, 0], [0.0182, -0.0137], [-0.0105, 0.0061], [0.0074, 0.0163]]
-const HOURS = [8, 10, 13, 16, 19, 22]
-const WEEKDAY_SPOTS = [0, 1, 1, 1, 2, 0]
-const WEEKEND_SPOTS = [0, 2, 3, 2, 0, 0]
-const SPOT_NAMES = ['Home', 'Work', 'Gym', 'Park']
+type City = typeof HOME
+/** Everyday places, as offsets in degrees from the middle of their city. */
+const SPOTS = {
+  Flat: [WORK, 0, 0], Work: [WORK, 0.0182, -0.0137], Gym: [WORK, -0.0105, 0.0061], Park: [WORK, 0.0074, 0.0163],
+  Home: [HOME, 0, 0], Market: [HOME, 0.0061, 0.0048], Café: [HOME, -0.0047, 0.0102], Riverside: [HOME, -0.0098, -0.0121],
+} as const
+type SpotName = keyof typeof SPOTS
+const HOURS = [8, 10.5, 13, 16, 19, 22]
+/** Where the saves at those hours are made. */
+const AT_HOME: SpotName[] = ['Home', 'Market', 'Café', 'Riverside', 'Home', 'Home']
+const WORKING_FROM_HOME: SpotName[] = ['Home', 'Home', 'Café', 'Home', 'Riverside', 'Home']
+const WEEKEND_AT_WORK: SpotName[] = ['Flat', 'Gym', 'Park', 'Park', 'Flat', 'Flat']
 const WEATHER = ['Sunny', 'Cloudy', 'Light rain', 'Windy']
 const MEETINGS: [string, number, number][] = [['Team check-in', 570, 30], ['Project review', 660, 60], ['Lunch with Ana', 780, 60], ['Planning', 900, 45], ['Dentist', 1020, 40]]
 /** How much of a day's screen time falls in each hour from 7:00 on. */
@@ -26,6 +36,38 @@ const APPS: [string, number, number][] = [
   ['Messages', 34, 1.1], ['Safari', 41, 1], ['YouTube', 38, 1.7], ['Instagram', 29, 1.4],
   ['Music', 12, 0.9], ['Maps', 8, 1.5], ['Mail', 17, 0.3], ['Podcasts', 14, 0.8], ['Photos', 6, 1.8],
 ]
+
+/** Picked so that the newest weeks show what is worth seeing: a normal one, a long weekend, a late return and a weekend at work. */
+const SEED = 1892
+
+interface Ride { to: City; from: number; until: number }
+
+/**
+ * When the person travels in a week, which is counted backwards from the newest one, so the example looks alike on any
+ * date. Days count from that week's Monday, so 7 is the next one.
+ */
+function ridesOf(weeksAgo: number) {
+  const random = randomFrom(weeksAgo + SEED)
+  const pick = random()
+  // A few weekends are spent at work, and a few start a day early.
+  if (pick < 0.08) return undefined
+  const leaves = pick < 0.3 ? 3 : 4
+  const back = random()
+  const returns = back < 0.55 ? 6 : back < 0.85 ? 7 : 8
+  const ride = (start: number) => ({ from: Math.round(start), until: Math.round(start + 178 + random() ** 3 * 110) })
+  return { leaves, home: ride(1080 + random() * 75), returns, work: ride(returns === 6 ? 1050 + random() * 110 : 355 + random() * 35) }
+}
+
+/** The ride on a day, if there is one, and the city where the day starts. */
+function travel(day: DayKey, newest: DayKey): { starts: City; ride?: Ride } {
+  const today = weekday(day)
+  const weeksAgo = daysBetween(weekStart(day), weekStart(newest)) / 7
+  const [last, now] = [ridesOf(weeksAgo + 1), ridesOf(weeksAgo)]
+  if (last && today + 7 <= last.returns) return today + 7 === last.returns ? { starts: HOME, ride: { to: WORK, ...last.work } } : { starts: HOME }
+  if (!now || today < now.leaves) return { starts: WORK }
+  if (today === now.leaves) return { starts: WORK, ride: { to: HOME, ...now.home } }
+  return today === now.returns ? { starts: HOME, ride: { to: WORK, ...now.work } } : { starts: HOME }
+}
 
 /** Made-up data for a made-up person, so the dashboard can be explored before any real file is loaded. */
 export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): Dataset {
@@ -40,12 +82,12 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
     const date = addDays(today, -ago)
     const isToday = ago === 0
     const trip = TRIPS.find(t => ago <= t.startsAgo && ago > t.startsAgo - t.days)
-    const place = trip ?? HOME
+    const { starts, ride } = trip ? { starts: trip, ride: undefined } : travel(date, today)
     const weekend = isWeekend(date)
     const season = Math.sin(((Number(date.slice(5, 7)) - 3) / 12) * 2 * Math.PI)
     const restless = wobble(1)
 
-    const fullDay = Math.max(700, (weekend ? 7900 : 6300) + season * 900 + (trip ? 4700 : 0) + wobble(3600) - restless * 900)
+    const fullDay = Math.max(700, (weekend ? 7500 : 6000) + season * 900 + (trip ? 4700 : ride ? -700 : starts === HOME ? 900 : 0) + wobble(3600) - restless * 900)
     const steps = fullDay * (isToday ? 0.55 : 1)
     const floors = (trip ? 15 : 8) * (isToday ? 0.55 : 1) + wobble(7)
     const stepMetres = 0.71 + wobble(0.04)
@@ -63,27 +105,53 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
       if (!isToday && seconds > 30) screen.push({ date, app, seconds, byHour })
     }
 
-    HOURS.slice(0, isToday ? 4 : HOURS.length).forEach((hour, i) => {
-      const [dLat, dLon] = trip ? [wobble(0.05), wobble(0.06)] : SPOTS[(weekend ? WEEKEND_SPOTS : WEEKDAY_SPOTS)[i]]
-      const time = `${date}T${String(hour).padStart(2, '0')}:00:00Z`
-      const near = trip ? 0.003 : 0.0004
-      const point = makePoint(time, date, place.lat + dLat + wobble(near), place.lon + dLon + wobble(near), 'log', place.city)
-      points.push(i === 2 ? { ...point, weather: `${Math.round(15 + season * 8 + wobble(5))}°C ${WEATHER[Math.floor(random() * WEATHER.length)]}` } : point)
-      const photos = trip ? Math.floor(random() * 4) : weekend && i === 2 ? Math.floor(random() * 3) : 0
-      for (let n = 0; n < photos; n++) {
-        const taken = `${date}T${String(hour).padStart(2, '0')}:${String(10 + n * 9).padStart(2, '0')}:00Z`
-        points.push(makePoint(taken, date, point.lat + wobble(0.001), point.lon + wobble(0.001), 'photo', place.city))
+    const clock = (m: number) => `${date}T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m) % 60).padStart(2, '0')}:00Z`
+    const save = (minute: number, city: City, [dLat, dLon]: readonly [number, number], near = 0.0004) => {
+      const point = makePoint(clock(minute), date, city.lat + dLat + wobble(near), city.lon + dLon + wobble(near), 'log', city.city)
+      points.push(point)
+      return point
+    }
+    const saveAt = (minute: number, spot: SpotName) => save(minute, SPOTS[spot][0], [SPOTS[spot][1], SPOTS[spot][2]])
+    const lastMinute = isToday ? 16 * 60 : 24 * 60
+    const inOffice = !trip && !weekend && starts === WORK
+    const officeHours = { from: 535 + random() * 25, to: ride ? ride.from - 25 : 1060 + random() * 50 }
+    const gym = random() < 0.4
+
+    HOURS.forEach((hour, i) => {
+      const minute = hour * 60
+      if (minute > lastMinute) return
+      let point: PlacePoint
+      if (trip) point = save(minute, trip, [wobble(0.05), wobble(0.06)], 0.003)
+      else if (ride && minute > ride.from && minute < ride.until) {
+        // Around the middle of the ride the train stands in a station. Elsewhere the phone has no reception.
+        if (Math.abs((minute - ride.from) / (ride.until - ride.from) - 0.5) < 0.3) save(minute, HALFWAY, [0, 0])
+        return
+      } else {
+        const arrived = ride && minute >= ride.until
+        const city = arrived ? ride.to : starts
+        const spots = city === HOME ? (weekend ? AT_HOME : WORKING_FROM_HOME) : weekend ? WEEKEND_AT_WORK : undefined
+        const spot = arrived && minute - ride.until < 150 ? (city === HOME ? 'Home' : 'Flat') : spots ? spots[i] : minute > officeHours.from && minute < officeHours.to ? 'Work' : gym && i === 4 ? 'Gym' : 'Flat'
+        point = saveAt(minute, spot)
       }
+      if (i === 2) points[points.length - 1] = point = { ...point, weather: `${Math.round(15 + season * 8 + wobble(5))}°C ${WEATHER[Math.floor(random() * WEATHER.length)]}` }
+      const photos = trip ? Math.floor(random() * 4) : weekend && i === 2 ? Math.floor(random() * 3) : 0
+      for (let n = 0; n < photos; n++) points.push(makePoint(clock(minute + 10 + n * 9), date, point.lat + wobble(0.001), point.lon + wobble(0.001), 'photo', trip?.city ?? starts.city))
     })
+    // The shortcut also runs when the person arrives somewhere or leaves, which makes these times exact.
+    const moves: [number, SpotName][] = inOffice
+      ? [[officeHours.from - 32, 'Flat'], [officeHours.from, 'Work'], ...(ride ? [] : [[officeHours.to, 'Work'], [officeHours.to + 34 + (gym ? 75 : 0), 'Flat']] as [number, SpotName][])]
+      : []
+    if (ride) moves.push([ride.from, ride.to === HOME ? (inOffice ? 'Work' : 'Flat') : 'Home'], [ride.until, ride.to === HOME ? 'Home' : 'Flat'])
+    for (const [minute, spot] of moves) if (minute <= lastMinute) saveAt(minute, spot)
+
     if (!trip && !weekend) {
       for (const [title, from, minutes] of MEETINGS) {
         if (random() > 0.45) continue
-        const clock = (m: number) => `${date}T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00Z`
         events.push({ key: `${date}-${title}`, day: date, start: clock(from), end: clock(from + minutes), title, allDay: false, savedAt: '' })
       }
     }
     if (trip && ago === trip.startsAgo) events.push({ key: `${date}-trip`, day: date, start: date, end: date, title: `Trip to ${trip.city}`, allDay: true, savedAt: '' })
   }
-  const spotNames = SPOTS.map(([dLat, dLon], i) => ({ id: SPOT_NAMES[i], lat: HOME.lat + dLat, lon: HOME.lon + dLon, name: SPOT_NAMES[i] }))
-  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, savedAt: `${today}T16:00:00Z` }
+  const spotNames = Object.entries(SPOTS).map(([name, [city, dLat, dLon]]) => ({ id: name, lat: city.lat + dLat, lon: city.lon + dLon, name }))
+  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, home: HOME, savedAt: `${today}T16:00:00Z` }
 }

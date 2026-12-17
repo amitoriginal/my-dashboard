@@ -2,12 +2,21 @@ import { Marker } from 'maplibre-gl'
 import { useEffect, useRef } from 'react'
 import type { Bubble } from '../stats/mapData'
 import { MapFrame } from './MapFrame'
-import { useBaseMap, type Position } from './useBaseMap'
+import { placeNames, type Box } from './names'
+import { covered, useBaseMap, type Position } from './useBaseMap'
 
 /** From this zoom on, a city no longer fits on the screen, so single places are more useful than whole areas. */
 const CLOSE_ZOOM = 8.5
 const CLOSEST = 11
 const [SMALLEST, LARGEST] = [18, 64]
+/** Between a name and the edge of the screen. */
+const MARGIN = 6
+/** The scale changes its width while zooming, but never takes more than this. */
+const SCALE_WIDTH = 92
+/** A name that moves further than this has changed sides, and fades in there. */
+const JUMP = 12
+/** The height of a name, which grows with the text size of the phone. */
+const nameHeight = () => 1.2 * parseFloat(getComputedStyle(document.documentElement).fontSize)
 
 /** The part of the world on screen, and whether it is close enough for single places. */
 export interface MapWindow { close: boolean; west: number; south: number; east: number; north: number }
@@ -52,7 +61,7 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose
     const extent = areas.map(a => a.id).sort().join()
     if (!view || !areas.length || fitted.current === extent) return
     // The first time too, because the period can change while the map is still opening.
-    fit(areas, fitted.current === undefined ? 0 : 400)
+    fit(areas, fitted.current === undefined ? 0 : 400, nameHeight())
     fitted.current = extent
   }, [view, areas, fit])
 
@@ -60,6 +69,8 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose
     if (!view) return
     const top = Math.max(...bubbles.map(b => b.value), 1)
     const elements: HTMLElement[] = []
+    const names: { name: HTMLElement; i: number; place?: { x: number; y: number } }[] = []
+    const radii: number[] = []
     // Touch areas are larger than small circles and can cover a neighbor. The circle seen under the finger wins, and
     // the topmost of several.
     const under = ({ clientX, clientY }: MouseEvent) => {
@@ -72,6 +83,7 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose
     // Largest first, so small circles lie on top and can always be tapped.
     const markers = bubbles.map((bubble, i) => {
       const size = Math.max(SMALLEST, LARGEST * Math.sqrt(bubble.value / top))
+      radii.push(size / 2)
       const element = document.createElement('button')
       element.className = `bubble${bubble.id === chosen ? ' chosen' : ''}`
       element.style.cssText = `width:${size}px;height:${size}px;--bubble:${color};z-index:${i + 1}`
@@ -81,6 +93,7 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose
         const name = document.createElement('span')
         name.textContent = bubble.name
         element.append(name)
+        names.push({ name, i })
       }
       element.addEventListener('click', event => {
         event.stopPropagation()
@@ -89,7 +102,49 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose
       elements.push(element)
       return new Marker({ element }).setLngLat([bubble.lon, bubble.lat]).addTo(view)
     })
-    return () => markers.forEach(m => m.remove())
+    // The chosen place keeps its name in any case, and then the largest ones.
+    names.sort((a, b) => Number(bubbles[b.i].id === chosen) - Number(bubbles[a.i].id === chosen))
+    const sizes = names.map(({ name }) => ({ width: name.offsetWidth, height: name.offsetHeight }))
+    let room: Box
+    let floating: Box[]
+    let arranged = false
+    const measure = () => {
+      const map = view.getContainer()
+      const { top, bottom } = covered(map)
+      room = { left: MARGIN, right: map.clientWidth - MARGIN, top, bottom: map.clientHeight - bottom }
+      const box = map.getBoundingClientRect()
+      floating = [...map.querySelectorAll('.maplibregl-ctrl')].map(control => {
+        const part = control.getBoundingClientRect()
+        const [left, top] = [part.left - box.left, part.top - box.top]
+        const width = control.classList.contains('maplibregl-ctrl-scale') ? SCALE_WIDTH : part.width
+        return { left, right: left + width, top, bottom: top + part.height }
+      })
+    }
+    const arrange = () => {
+      const circles = bubbles.map((b, i) => {
+        const { x, y } = view.project([b.lon, b.lat])
+        return { x, y, radius: radii[i] }
+      })
+      const places = placeNames(names.map((n, i) => ({ circle: circles[n.i], ...sizes[i], wanted: bubbles[n.i].ownName || bubbles[n.i].id === chosen })), circles, room, floating)
+      names.forEach((n, i) => {
+        const [before, place] = [n.place, places[i]]
+        n.place = place
+        n.name.hidden = !place
+        if (!place) return
+        n.name.style.translate = `${Math.round(place.x)}px ${Math.round(place.y)}px`
+        if (arranged && (!before || Math.hypot(place.x - before.x, place.y - before.y) > JUMP)) n.name.animate({ opacity: [0, 1] }, 180)
+      })
+      arranged = true
+    }
+    measure()
+    arrange()
+    view.on('movestart', measure)
+    view.on('move', arrange)
+    return () => {
+      view.off('movestart', measure)
+      view.off('move', arrange)
+      markers.forEach(m => m.remove())
+    }
   }, [view, streets, bubbles, color, chosen])
 
   useEffect(() => {

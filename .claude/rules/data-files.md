@@ -22,5 +22,6 @@ paths:
   Overland tracks are the exception. They are written in UTC.
 - The phone holds real data in the `my-dashboard` database. To change its tables, add a new `this.version(n)` in
   `db.ts` and leave the older ones alone.
-- `db.meta` also holds settings, and deleting the loaded data keeps those. Compare tables by name, because
+- `db.meta` also holds settings, and deleting the loaded data keeps those. The home city is there too, but it says where
+  someone lives, so it is deleted with the data. Compare tables by name, because
   `db.tables` does not contain the same object as `db.meta`.

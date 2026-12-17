@@ -5,6 +5,12 @@ export function formatDuration(seconds: number) {
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
 }
 
+/** A longer time, in minutes: "45m", "3h 10m" or "4d 18h". */
+export function formatSpan(minutes: number) {
+  const hours = Math.round(minutes / 60)
+  return hours < 24 ? formatDuration(minutes * 60) : `${Math.floor(hours / 24)}d ${hours % 24}h`
+}
+
 export const formatPercent = (share: number) => `${Math.abs(Math.round(share * 100))}%`
 
 /** Axis labels for steps: 0, 5K, 10K. */

@@ -10,19 +10,20 @@ The app is live at https://amitoriginal.github.io/my-dashboard/, published on 16
 |---|---|
 | Touch sizes, double-size text, contrast and automatic accessibility checks | A laptop, with simulated touch |
 | Opening the live app, and loading a folder with the made-up files | An iPhone |
+| The look of the glass design | An iPhone |
 | Day, Map, Trends and Data, light and dark | A laptop, at iPhone size |
 | Street map in 2D and 3D, also when it is slow, missing or altered | A laptop |
 | The glass, the gliding highlight and the map that bends below it | A laptop, and Safari's engine on Windows, which draws no blur |
 | Opening the published app without internet, with its data, maps and charts | A laptop |
 | Reading made-up files in every format | Automatic tests |
+| Cities: weeks in colors, two main cities and a third, journeys and stops, and choosing the home city | Automatic tests, and a laptop at iPhone size with made-up files |
 
 ## Not tried on an iPhone yet
 
 - **The five shortcuts,** and loading the files they save to iCloud Drive. Their steps come from Apple's guides and
   other people's reports, and nobody has built them from the app's instructions yet. Expect to correct some of them.
 - The app on the Home Screen, including opening it without internet.
-- The street map, and how smoothly 3D runs.
-- The glass with its blur in Safari, and whether the map and the scrolling stay smooth with it.
+- The street map, and how smoothly 3D and the bending glass on top of it run.
 - Apple's screen reader VoiceOver, and the iPhone's own larger text setting.
 - The hour-by-hour version of the screen time shortcut.
 - A photo library with many thousands of places.
@@ -38,9 +39,10 @@ The app is live at https://amitoriginal.github.io/my-dashboard/, published on 16
 
 Chosen because they need no daily effort and Apple doesn't offer them.
 
-- **Where my time goes:** hours at home, at work and on the way, and nights away.
+- **Backup of place names:** the names given to places and the home city are stored only in the app. A small file in the
+  Dashboard folder would keep them safe.
 - **My weather effect:** how rain and temperature change how much you walk. Compare within the same season.
-- **Month and year in review:** totals, records and firsts, with the number of days behind them.
+- **Month and year in review:** totals, records, trips and firsts, with the number of days behind them.
 - **Meetings and movement:** which kinds of workday keep you sitting.
 - **How I walk:** walking speed and step length over months. Needs two more measures in the steps shortcut.
 - **Likely sleep window:** when the phone goes quiet and wakes up. Timing only, never sleep quality. Needs
@@ -52,5 +54,8 @@ Chosen because they need no daily effort and Apple doesn't offer them.
 - A refresh takes about four taps, because a web page can't keep access to a folder.
 - The line on the day map joins saves. It isn't the way that was really taken.
 - Liberty has no dark version, so the street map stays bright in dark mode.
+- Times in Cities are only as exact as the saves. Without one when leaving and arriving, a journey looks longer than it was.
 - Glass bends only what is on a map. Over cards and charts it is frosted.
-- When two circles on the map overlap, the smaller one can cover the larger one's name. Zooming in separates them.
+- Where cities lie close together on the map, the name of a smaller one can be missing. Zooming in shows it.
+- Text fits up to double size. Above that, which only the iPhone's largest accessibility sizes reach, some numbers and
+  labels stick out of their cards.

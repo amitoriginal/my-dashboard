@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, expect, it } from 'vitest'
-import { db, deleteEverything, loadFiles } from '../src/data/db'
+import { chooseHome, db, deleteEverything, loadFiles, readHome } from '../src/data/db'
+import { readSetting, setSetting } from '../src/data/settings'
 
 const file = (name: string, text: string) => new File([text], name)
 
@@ -37,4 +38,16 @@ it('keeps good files when one cannot be opened', async () => {
   expect(result.filesRead).toBe(1)
   expect(result.problems[0].text).toContain('syncing')
   expect(await db.days.count()).toBe(1)
+})
+
+it('remembers the home city, and forgets it together with the data', async () => {
+  expect(await readHome()).toBeUndefined()
+  await chooseHome({ lat: 46.2044, lon: -6.1432 })
+  await setSetting('solid', true)
+  expect(await readHome()).toEqual({ lat: 46.2044, lon: -6.1432 })
+  await deleteEverything()
+  expect(await readHome()).toBeUndefined()
+  // A choice about the app itself says nothing about the person, so it stays.
+  expect(await readSetting('solid')).toBe(true)
+  await setSetting('solid', false)
 })

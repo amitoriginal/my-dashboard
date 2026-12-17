@@ -84,7 +84,7 @@ describe('areas', () => {
 
   it('groups points into the cities of the made-up trips', () => {
     const { areas, areaOfDay } = findAreas(data.points, [])
-    expect(areas.map(a => a.name).sort()).toEqual(['Lagos', 'Lisbon', 'Madrid', 'Paris', 'Porto'])
+    expect(areas.map(a => a.name).sort()).toEqual(['Coimbra', 'Lagos', 'Lisbon', 'Madrid', 'Paris', 'Porto'])
     expect(areas[0].name).toBe('Lisbon')
     expect(areaOfDay.size).toBe(421)
   })
@@ -105,9 +105,45 @@ it('writes insights that match the made-up data', () => {
     steps: data.days.filter(d => d.date < '2026-12-16').map(d => ({ date: d.date, value: d.steps! })),
     screen: [...totals].map(([date, value]) => ({ date, value })),
     lastDay: '2026-12-15',
-    home: areas[0],
+    areas,
+    home: areas.find(a => a.name === 'Porto'),
     areaOfDay,
   })
-  expect(insights.map(i => i.id)).toEqual(['week', 'weekend', 'away', 'screen'])
-  expect(insights.find(i => i.id === 'away')?.title).toMatch(/more steps a day away from Lisbon/)
+  expect(insights.map(i => i.id)).toEqual(['week', 'weekend', 'cities', 'screen'])
+  // Nearly every weekend is spent in Porto, so only weekdays can tell the two cities apart.
+  expect(insights.find(i => i.id === 'weekend')?.detail).toMatch(/most weekends in Porto, so the city can be the reason too/)
+  expect(insights.find(i => i.id === 'cities')?.title).toMatch(/weekdays in Porto (than in|and) Lisbon|Weekdays in Porto and Lisbon/)
+})
+
+describe('findings about places', () => {
+  const steps = Array.from({ length: 200 }, (_, i) => ({ date: addDays('2026-05-04', i), value: 5000 + (i * 37) % 900 + (i % 7 >= 5 ? 2500 : 0) }))
+  const area = (id: string) => ({ id, name: id, lat: 0, lon: 0, named: true, ownName: false, days: 0, firstDay: '', lastDay: '' })
+  const areas = [area('Zurich'), area('Geneva'), area('Vienna')]
+  const find = (home: string, where: (i: number) => string, rows = steps) =>
+    findInsights({ steps: rows, screen: [], lastDay: rows.at(-1)!.date, areas, home: areas.find(a => a.name === home), areaOfDay: new Map(steps.map((d, i) => [d.date, where(i)])) })
+
+  it('never calls weekends at home days away, whichever city is home', () => {
+    for (const home of ['Zurich', 'Geneva']) {
+      const found = find(home, i => (i % 7 >= 5 ? 'Geneva' : 'Zurich'))
+      expect(found.map(i => i.id)).not.toContain('away')
+      // There was no weekday in Geneva, so nothing can be said about the city itself.
+      expect(found.map(i => i.id)).not.toContain('cities')
+      expect(found.find(i => i.id === 'weekend')?.detail).toMatch(/most weekends in Geneva/)
+    }
+  })
+
+  it('asks for more weekdays instead of saying that two cities look alike', () => {
+    const found = find('Geneva', i => (i % 7 >= 5 || i % 50 === 0 ? 'Geneva' : 'Zurich')).find(i => i.id === 'cities')
+    expect(found).toMatchObject({ verdict: 'too few days', title: 'Weekdays in Geneva against Zurich' })
+    expect(found?.detail).toMatch(/^Not enough days yet/)
+  })
+
+  it('still compares days away for someone with one home and a few trips', () => {
+    expect(find('Zurich', i => (i > 180 && i < 196 ? 'Vienna' : 'Zurich')).map(i => i.id)).toContain('away')
+  })
+
+  it('compares two cities on all days when the weekends are mixed', () => {
+    const found = find('Zurich', i => (Math.floor(i / 7) % 2 ? 'Geneva' : 'Zurich')).find(i => i.id === 'cities')
+    expect(found?.title).toMatch(/Days in Zurich and Geneva look alike|steps on days in Zurich than in Geneva/)
+  })
 })

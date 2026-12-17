@@ -43,6 +43,12 @@
   --places: #079e7f;
   --events: #6a4ce2;
   --photos: #bc8005;
+  /* The two cities someone lives in, a third one, the way between them, and anywhere else. Color-blind eyes see them apart too. */
+  --home: #cf3f6f;
+  --city: #1a8fa8;
+  --third: #7d8a12;
+  --way: #6f6f76;
+  --away: #2b2b2e;
   --heat-1: #4a95f2;
   --heat-2: #1c76d8;
   --heat-3: #015bba;
@@ -92,6 +98,11 @@
     --places: #00a888;
     --events: #9887ef;
     --photos: #d28e05;
+    --home: #e8537f;
+    --city: #2fa3bd;
+    --third: #98a32c;
+    --way: #9a9aa1;
+    --away: #ececf0;
     --heat-1: #2765ba;
     --heat-2: #2c83e6;
     --heat-3: #5ba4ff;
@@ -308,9 +319,12 @@ dd {
   position: relative;
   display: inline-flex;
   align-items: center;
+  min-width: 0;
 }
 
+/* A menu is as wide as its longest entry. Where that is too much, it ends in dots. */
 .select select {
+  min-width: 0;
   min-height: 44px;
   padding: 0 34px 0 16px;
   border: 0;
@@ -322,9 +336,20 @@ dd {
   font-size: max(16px, 0.94rem);
   font-weight: 600;
   text-align: center;
+  text-overflow: ellipsis;
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
+}
+
+/* In a card the value stands at the right edge, like the values of other rows. */
+.split .select {
+  margin-right: -14px;
+}
+
+.split .select select {
+  padding-left: 0;
+  text-align: right;
 }
 
 .select option {
@@ -846,6 +871,7 @@ th {
   color: var(--ink-2);
   font-weight: 500;
   text-align: right;
+  white-space: nowrap;
 }
 
 th,
@@ -1044,10 +1070,322 @@ td:first-child {
   margin-top: 2px;
 }
 
+/* Cities: time from left to right */
+
+.strip {
+  position: relative;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--wash);
+  overflow: hidden;
+}
+
+.strip i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  min-width: 2px;
+  background: var(--home);
+}
+
+.strip i.city,
+.week-key i.city {
+  background: var(--city);
+}
+
+.strip i.third,
+.week-key i.third {
+  background: var(--third);
+}
+
+.strip i.elsewhere,
+.week-key i.elsewhere {
+  background: var(--away);
+}
+
+/* The way is a thin line from one city to the other, like a road. */
+.strip i.way {
+  top: 36%;
+  height: 28%;
+  background: var(--way);
+}
+
+.week-lines {
+  --height: 12px;
+  display: grid;
+  gap: 3px;
+  margin-top: 4px;
+  cursor: pointer;
+}
+
+.week-lines.slim {
+  --height: 8px;
+}
+
+.week-lines.thin {
+  --height: 5px;
+  gap: 2px;
+}
+
+.week-lines > div {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr;
+  align-items: center;
+  height: var(--height);
+}
+
+.week-lines .strip {
+  height: var(--height);
+  border-radius: 3px;
+}
+
+/* Thin gaps between the days. */
+.week-lines .strip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 7 - 1px), var(--surface) calc(100% / 7 - 1px) calc(100% / 7));
+}
+
+.week-lines .chosen .strip {
+  overflow: visible;
+  box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3.5px var(--ink);
+}
+
+.week-lines em {
+  position: absolute;
+  font-size: 0.66rem;
+  font-style: normal;
+  line-height: 1;
+  color: var(--ink-2);
+  translate: 0 -50%;
+}
+
+.week-lines .week-days {
+  grid-template-columns: 2.4rem repeat(7, 1fr);
+  height: auto;
+  margin-bottom: 2px;
+  font-size: 0.66rem;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+/* With very large text only the first letters fit. */
+@container app (width < 17rem) {
+  .week-lines .week-days > [data-short] {
+    font-size: 0;
+  }
+
+  .week-lines .week-days > [data-short]::before {
+    content: attr(data-short);
+    font-size: 0.66rem;
+  }
+}
+
+.week-head {
+  margin: 18px 0 8px;
+}
+
+.week-strip button {
+  display: grid;
+  grid-template-columns: 3.6rem 1fr;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.week-strip .weekend {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.hours {
+  container-type: inline-size;
+  position: relative;
+  height: 1.5em;
+  font-size: 0.66rem;
+  color: var(--ink-2);
+}
+
+.hours em {
+  position: absolute;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.week-strip .hours {
+  margin-left: 5.45em;
+}
+
+/* Two in a row, unless a name is too long for half of the width. */
+.week-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 10px;
+  font-size: 0.82rem;
+}
+
+.week-key > div {
+  display: flex;
+  flex: 1 1 max(50% - 11px, min(100%, 8.5rem));
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.week-key dt {
+  position: relative;
+  min-width: 0;
+  padding-left: 19px;
+  overflow-wrap: break-word;
+}
+
+/* As wide as the longest time, so nothing moves to another row from week to week. */
+.week-key dd {
+  flex: none;
+  min-width: 3.7em;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.week-key i {
+  position: absolute;
+  top: calc((1lh - 12px) / 2);
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--home);
+}
+
+.week-key i.way {
+  top: calc((1lh - 4px) / 2);
+  height: 4px;
+  background: var(--way);
+}
+
+.versus + .versus,
+.typical + .typical {
+  margin-top: 18px;
+}
+
+.small + .versus,
+.hours + .spots,
+.hours + .small {
+  margin-top: 10px;
+}
+
+.versus .bars {
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.aside {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.aside .versus {
+  margin-top: 12px;
+}
+
+.typical .strip {
+  margin: 6px 0 3px;
+}
+
+.spots {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+  font-size: 0.86rem;
+}
+
+.spots i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.typical .strip i,
+.spots i {
+  background: var(--color);
+}
+
+/* More places of one city are stronger shades of its color. Paler ones would be hard to see. */
+.typical i.spot-1 {
+  background: color-mix(in oklab, var(--color), var(--ink) 36%);
+}
+
+.typical i.spot-2 {
+  background: color-mix(in oklab, var(--color), var(--ink) 74%);
+}
+
+.typical i.spot-3 {
+  background: var(--way);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.choices .button {
+  flex: 1 1 8rem;
+}
+
+.directions {
+  margin-top: 14px;
+}
+
+.directions:empty {
+  display: none;
+}
+
+.directions > li {
+  font-size: 0.9rem;
+}
+
+.list-title {
+  margin: 18px 0 4px;
+}
+
 /* Lists */
 
 .list {
   list-style: none;
+}
+
+/* A name and its value share a line. With large text the value moves below, instead of squeezing the name. */
+.plain-row.split,
+.bars .row,
+.directions > li,
+.typical .split {
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.plain-row.split > span,
+.bars .row > span {
+  flex: 1 1 min(100%, 9.5rem);
+  overflow-wrap: anywhere;
+}
+
+.plain-row.split > b {
+  flex: none;
 }
 
 .list > li {
@@ -1437,10 +1775,11 @@ html:not(.native-switch) .switch input:checked::after {
   box-shadow: 0 0 0 3px var(--ink);
 }
 
+/* Its place next to the circle comes from src/map/names.ts. */
 .bubble span {
   position: absolute;
-  top: 100%;
-  margin-top: 3px;
+  top: 50%;
+  left: 50%;
   padding: 2px 6px;
   border-radius: 6px;
   background: var(--surface);
@@ -1706,7 +2045,21 @@ html:not(.native-switch) .switch input:checked::after {
 
 /* With very large text, every second time is left out, so the others stay readable. */
 @container (width < 14rem) {
-  .lane em:nth-child(even) {
+  .lane em:nth-child(even),
+  .hours em:nth-child(even) {
+    display: none;
+  }
+}
+
+/* And then there is room for only one. In the Day tab, the names of the rows take some of the width. */
+@container (width < 9.1rem) {
+  .lane em:nth-child(n + 2) {
+    display: none;
+  }
+}
+
+@container (width < 5.9rem) {
+  .hours em:nth-child(n + 2) {
     display: none;
   }
 }
@@ -1740,9 +2093,10 @@ html:not(.native-switch) .switch input:checked::after {
 .story li {
   position: relative;
   display: grid;
-  grid-template-columns: 3.8rem 12px 1fr;
+  grid-template-columns: 3.8rem 12px minmax(0, 1fr);
   gap: 10px;
   padding-bottom: 6px;
+  overflow-wrap: break-word;
   transition: opacity 0.2s;
 }
 

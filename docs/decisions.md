@@ -60,6 +60,30 @@ map service that pointed to another server: before the change the requests arriv
 City names arrive with the shortcut. A single place such as home has no name until the person gives it one. An online
 address lookup would send exact positions to a server.
 
+## Between two saves, only what both agree on
+
+Places are saved a few times a day, so most hours lie between two saves (`src/stats/cities.ts`).
+
+- **The same city twice** means that the time in between was spent there, for at most 18 hours. That covers a night and a
+  missed save. After a longer gap nothing is known, and nothing is shown.
+- **Two different cities** mean that the journey was somewhere in between. It is counted from the last save in one city to
+  the first in the other, and the app says that the real one can be shorter.
+- **A long stop is a stay.** After three hours in a place between two cities, someone was there and not on the way. Without
+  this rule a night at a friend's house halfway would look like one journey of 22 hours, and spoil the total of a year.
+- **Photos count only on days without any other save,** because a photo can come from someone else's phone.
+
+**Two main cities, and a third.** They come from the days of the last twelve months and not from the period on screen.
+Otherwise two weeks somewhere else would push a main city out as soon as someone chooses 30 days. The third one has its own
+color, and joins the comparison from 10 whole days on. The average of one short trip says more about the trip than about the
+city. All other places share one color and are named in the week they belong to.
+
+Someone who works in one city and spends the weekends in another can't tell whether a difference comes from the city or from
+the weekend. The app says so, and compares weekdays in both cities on their own.
+
+**Which city is home is chosen by the person.** Until then it is the one with the most days, which is the wrong one for
+someone who works elsewhere during the week. The choice is stored as a position on the device only, and deleting the
+loaded data deletes it too.
+
 ## Overlapping saves repair gaps
 
 Each shortcut saves the last seven days and not only today, because an iPhone regularly skips a run. The rules for

@@ -47,7 +47,7 @@ const GUIDES: Guide[] = [
         </li>
       </>
     ),
-    run: <p>Time of Day, several times a day, such as 8:00, 10:30, 13:00, 16:00, 19:00 and 22:00. Add Arrive and Leave for home and work. Do this one first, because missed places cannot be filled in later.</p>,
+    run: <p>Time of Day, several times a day, such as 8:00, 10:30, 13:00, 16:00, 19:00 and 22:00. Add Arrive and Leave for every home and workplace, also in a second city, so the app knows exactly when you travel. Do this one first, because missed places cannot be filled in later.</p>,
     extra: (
       <>
         <p>Add weather, battery or the song that is playing to the end of the same line. Start each with its name:</p>

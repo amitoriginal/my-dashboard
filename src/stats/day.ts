@@ -50,7 +50,8 @@ export interface DayStory {
 
 type DaySource = Pick<Dataset, 'days' | 'points' | 'screen' | 'events'>
 
-const minuteOf = (p: PlacePoint) => minutesOf(p.time, p.source === 'track')
+/** Minutes since midnight, as the clock on the phone showed it. */
+export const minuteOf = (p: PlacePoint) => minutesOf(p.time, p.source === 'track')
 
 /** The last day an event covers. One that ends at midnight does not reach into the day that starts there. */
 function lastDayOf(e: CalendarEvent): DayKey {

@@ -64,6 +64,7 @@ One place per line: date, latitude, longitude and city. Weather, battery and son
 ```
 
 - The same file grows with every save.
+- A save when leaving and one when arriving make the time of a journey exact. Otherwise it can look longer than it was.
 - Saves within 200 meters of each other count as one place, and within about 30 km as one area.
 
 ## Photo places: `photos…`

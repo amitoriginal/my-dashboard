@@ -27,6 +27,8 @@ and is loaded only while its switch is on.
 - **`bend.ts` is the last layer,** because it bends everything that was drawn before it. `draw` puts new layers below it.
   It looks up names once and shares one picture, because asking the graphics chip on every frame is slow.
 - **The map is fitted between the controls.** `covered` measures what floats on it, so no place hides below the glass.
+- **Names look for a free side** (`names.ts`): below their circle, above, right or left, wherever the least of them is covered.
+  The largest place comes first, and two names never cover each other. Cities near each other made both unreadable.
 
 ## Also
 
@@ -34,7 +36,8 @@ and is loaded only while its switch is on.
   ([OpenStreetMap's rules](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines)).
 - Liberty has no dark version, so text placed directly on it needs fixed dark colors (`.map.streets`).
 - Outlines fade out close up. They are rough enough to put a coastal city in the sea.
-- The street map writes city names itself. Names the person chose are always shown.
+- The street map writes city names itself. Names the person chose are shown there too, unless
+  a larger place with a name is in the way.
 
 ## Check after a change
 

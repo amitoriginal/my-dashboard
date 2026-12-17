@@ -126,7 +126,7 @@ export type Tab = keyof typeof ICONS
 
 export const TAB_NAMES: Record<Tab, string> = { day: 'Day', map: 'Map', trends: 'Trends', data: 'Data' }
 
-export const TRENDS_PARTS = { overview: 'Overview', movement: 'Movement', screen: 'Screen time' }
+export const TRENDS_PARTS = { overview: 'Overview', cities: 'Cities', movement: 'Movement', screen: 'Screen time' }
 export type TrendsPart = keyof typeof TRENDS_PARTS
 
 export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {

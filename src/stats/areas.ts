@@ -36,6 +36,7 @@ export function findAreas(points: PlacePoint[], names: AreaName[]) {
     if (!centres.some(a => distanceKm(a.lat, a.lon, lat, lon) <= AREA_KM)) centres.push({ lat, lon })
   }
 
+  const closest = new Map<string, number>()
   const groups = centres.map(() => ({ days: new Map<DayKey, number>(), cities: new Map<string, number>() }))
   for (const p of points) {
     let best = 0
@@ -44,6 +45,7 @@ export function findAreas(points: PlacePoint[], names: AreaName[]) {
       const km = distanceKm(a.lat, a.lon, p.lat, p.lon)
       if (km < bestKm) [best, bestKm] = [i, km]
     })
+    closest.set(p.key, best)
     const g = groups[best]
     g.days.set(p.day, (g.days.get(p.day) ?? 0) + 1)
     if (p.city) g.cities.set(p.city, (g.cities.get(p.city) ?? 0) + 1)
@@ -75,7 +77,8 @@ export function findAreas(points: PlacePoint[], names: AreaName[]) {
     }
   })
   const areaOfDay = new Map([...busiest].map(([day, b]) => [day, areas[b.area].id]))
-  return { areas: [...areas].sort((a, b) => b.days - a.days), areaOfDay }
+  const areaOfSave = new Map([...closest].map(([key, i]) => [key, areas[i].id]))
+  return { areas: [...areas].sort((a, b) => b.days - a.days), areaOfDay, areaOfSave }
 }
 
 /** The area whose center is closest. There is always one, because every save belongs to an area. */

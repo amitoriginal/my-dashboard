@@ -71,7 +71,7 @@ async function streetStyle(): Promise<StyleSpecification> {
 export const boundsOf = (places: Position[]) => places.reduce((box, p) => box.extend([p.lon, p.lat]), new LngLatBounds())
 
 /** How much of the map is covered by the controls above it and by the panel below it. */
-function covered(map: HTMLElement) {
+export function covered(map: HTMLElement) {
   const box = map.getBoundingClientRect()
   const stage = map.closest('.stage')
   const parts = (names: string) => [...stage?.querySelectorAll(names) ?? []].map(part => part.getBoundingClientRect())
@@ -95,7 +95,8 @@ export interface BaseMap {
   unavailable: boolean
   /** Asks the street map again after it did not answer. */
   retry: () => void
-  fit: (places: Position[], duration: number) => void
+  /** Moves the map to show all places. `below` is free space for what stands under the lowest one, such as its name. */
+  fit: (places: Position[], duration: number, below?: number) => void
   flyTo: (place: Position, zoom: number) => void
   /** Moves the map just enough that a place does not hide behind the controls or the panel. */
   reveal: (place: Position) => void
@@ -213,12 +214,12 @@ export function useBaseMap(places: Position[], { closest, scrollable = false }: 
     }
   }, [view, in3D])
 
-  const fit = useCallback((targets: Position[], duration: number) => {
+  const fit = useCallback((targets: Position[], duration: number, below = 0) => {
     if (!view || !targets.length) return
     const { top, bottom } = covered(view.getContainer())
     // With little room left, a smaller margin is better than places that are not shown at all.
-    const edge = Math.max(0, Math.min(EDGE, (view.getContainer().clientHeight - top - bottom) / 4))
-    const target = view.cameraForBounds(boundsOf(targets), { padding: { top: top + edge, bottom: bottom + edge, left: EDGE, right: EDGE }, maxZoom: closest, bearing: view.getBearing() })
+    const edge = Math.max(0, Math.min(EDGE, (view.getContainer().clientHeight - top - bottom - below) / 4))
+    const target = view.cameraForBounds(boundsOf(targets), { padding: { top: top + edge, bottom: bottom + below + edge, left: EDGE, right: EDGE }, maxZoom: closest, bearing: view.getBearing() })
     if (target?.zoom === undefined) return
     tiltedByHand.current = false
     // A tilted view shows less at the bottom and sides, so it steps back a little.

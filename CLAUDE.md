@@ -72,6 +72,7 @@ A push to `main` publishes the app to https://amitoriginal.github.io/my-dashboar
 
 - A day is text such as `2026-12-16`, in the phone's local time. Calculate with `src/data/dates.ts` and not with
   `new Date(day)`, or clock changes add and drop days.
+- City names can be long. Try one with 18 letters, also at double text size.
 - The newest day is usually unfinished. Averages end at `lastDay`, and places run on to `lastPlaceDay`.
 - After publishing, an open app keeps running the old version, even after a reload. The new one starts once the
   app was closed completely.

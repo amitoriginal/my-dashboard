@@ -84,6 +84,8 @@ export interface Dataset {
   events: CalendarEvent[]
   areaNames: AreaName[]
   spotNames: AreaName[]
+  /** The city the person chose as home. */
+  home?: { lat: number; lon: number }
   /** When the newest Health file was written on the phone. */
   savedAt?: string
 }

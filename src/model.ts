@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
-import { db } from './data/db'
+import { db, readHome } from './data/db'
 import { makeSample } from './data/sample'
 import { daysBetween, toDayKey } from './data/dates'
 import type { Dataset, DayKey, DayRecord } from './data/types'
 import { findAreas, nearestArea, type Area } from './stats/areas'
+import { chosenHome, homeOf } from './stats/cities'
 import { lastFullDay, period, type DayValue, type Period, type Range } from './stats/daily'
 import { findInsights, type Insight } from './stats/insights'
 import { findSpots, type Spot } from './stats/spots'
@@ -13,7 +14,7 @@ import { findSpots, type Spot } from './stats/spots'
 export function useDataset(): Dataset | undefined {
   const stored = useLiveQuery(async (): Promise<Dataset> => {
     try {
-      const [days, points, screen, events, areaNames, spotNames, saved] = await Promise.all([
+      const [days, points, screen, events, areaNames, spotNames, saved, home] = await Promise.all([
         db.days.orderBy('date').toArray(),
         db.points.orderBy('day').toArray(),
         db.screen.orderBy('date').toArray(),
@@ -21,8 +22,9 @@ export function useDataset(): Dataset | undefined {
         db.areaNames.toArray(),
         db.spotNames.toArray(),
         db.meta.get('savedAt'),
+        readHome(),
       ])
-      return { isSample: false, days, points, screen, events, areaNames, spotNames, savedAt: saved?.value }
+      return { isSample: false, days, points, screen, events, areaNames, spotNames, home, savedAt: saved?.value }
     } catch (error) {
       console.error('Stored data could not be opened', error)
       return { isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [] }
@@ -51,6 +53,11 @@ export interface Model {
   unfinished?: DayRecord & { isToday: boolean }
   areas: Area[]
   areaOfDay: Map<DayKey, string>
+  /** The area each save belongs to. */
+  areaOfSave: Map<string, string>
+  /** The chosen home city, or the one with the most days until one is chosen. */
+  home?: Area
+  homeChosen: boolean
   areaOf: (place: { lat: number; lon: number }) => string
   spots: Map<string, Spot>
   /** The single place each save belongs to. */
@@ -73,18 +80,19 @@ function analyze(data: Dataset) {
   for (const r of data.screen) if (r.date <= lastDay) totals.set(r.date, (totals.get(r.date) ?? 0) + r.seconds)
   const steps = series(data.days, 'steps', lastDay)
   const screen = [...totals].map(([date, value]) => ({ date, value }))
-  const { areas, areaOfDay } = findAreas(data.points, data.areaNames)
+  const { areas, areaOfDay, areaOfSave } = findAreas(data.points, data.areaNames)
+  const home = homeOf(areas, data.home)
   const { spots, spotOf } = findSpots(data.points, data.spotNames)
   const daysWithData = [...new Set([...data.days.map(d => d.date), ...data.points.map(p => p.day), ...data.screen.map(r => r.date), ...data.events.map(e => e.day)])].filter(d => d <= today).sort()
   const newest = data.days.at(-1)
   return {
-    data, lastDay, steps, screen, areas, areaOfDay, spots, spotOf, daysWithData,
+    data, lastDay, steps, screen, areas, areaOfDay, areaOfSave, home, homeChosen: Boolean(chosenHome(areas, data.home)), spots, spotOf, daysWithData,
     areaOf: (place: { lat: number; lon: number }) => nearestArea(areas, place).id,
     lastPlaceDay: data.points.reduce((max, p) => (p.day > max && p.day <= today ? p.day : max), lastDay),
     distance: series(data.days, 'distanceKm', lastDay),
     floors: series(data.days, 'floors', lastDay),
     unfinished: newest && (newest.inProgress || newest.date > lastDay) ? { ...newest, isToday: newest.date === today } : undefined,
-    insights: findInsights({ steps, screen, lastDay, home: areas[0], areaOfDay }),
+    insights: findInsights({ steps, screen, lastDay, areas, home, areaOfDay }),
     firstDay: [data.days[0]?.date, data.points[0]?.day, screen[0]?.date].filter(d => d !== undefined).sort()[0] ?? lastDay,
   }
 }
