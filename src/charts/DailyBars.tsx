@@ -2,9 +2,11 @@ import { BarChart, LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import { init, use as registerParts, type ECharts, type EChartsCoreOption } from 'echarts/core'
 import { SVGRenderer } from 'echarts/renderers'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, formatDay } from '../data/dates'
+import type { DayKey } from '../data/types'
 import type { Bucket, BucketSize } from '../stats/daily'
+import { DayReadout } from '../ui/DayReadout'
 import type { TableData } from '../ui/parts'
 import { useTheme } from './theme'
 
@@ -57,14 +59,23 @@ interface DailyBarsProps {
   axisStep: number
   unit: string
   label: string
+  onOpen: (day: DayKey) => void
 }
 
-export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, unit, label }: DailyBarsProps) {
+export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, unit, label, onOpen }: DailyBarsProps) {
   const box = useRef<HTMLDivElement>(null)
   const chart = useRef<ECharts>(null)
   const theme = useTheme()
-  const strong = theme[kind]
+  const barColor = theme[kind]
+  const lineColor = theme[`${kind}-line`]
+  // Only then is one bar one day, which can be averaged with its neighbors and opened.
   const hasAverage = size === 'day'
+  const [picked, setPicked] = useState<DayKey>()
+  const pickedAt = hasAverage ? buckets.findIndex(b => b.start === picked) : -1
+  const days = useRef<DayKey[]>([])
+  useEffect(() => {
+    days.current = hasAverage ? buckets.map(b => b.start) : []
+  }, [buckets, hasAverage])
 
   const option = useMemo((): EChartsCoreOption => {
     const top = Math.max(...buckets.map(b => b.value ?? 0), axisStep)
@@ -72,6 +83,8 @@ export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, u
     const thin = buckets.length > 40
     // Counts back from the newest bar, so the latest date always has a label.
     const labelEvery = Math.max(1, Math.ceil(buckets.length / 4))
+    // Follows the text size chosen on the phone.
+    const fontSize = Math.round(0.72 * parseFloat(getComputedStyle(document.documentElement).fontSize))
     return {
       animationDuration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250,
       grid: { left: 0, right: 4, top: 10, bottom: 6, containLabel: true },
@@ -86,8 +99,8 @@ export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, u
         axisPointer: { type: 'line', lineStyle: { color: theme.axis, width: 1 } },
         formatter: (params: unknown) => {
           const bucket = buckets[(params as { dataIndex: number }[])[0]?.dataIndex ?? 0]
-          const rows = [{ value: bucket.value === null ? 'No data' : format(bucket.value), label: bucket.value === null ? '' : hasAverage ? unit : `${unit} a day`, color: hasAverage ? theme[`${kind}-soft`] : strong }]
-          if (bucket.average !== null) rows.push({ value: format(bucket.average), label: '7-day average', color: strong })
+          const rows = [{ value: bucket.value === null ? 'No data' : format(bucket.value), label: bucket.value === null ? '' : hasAverage ? unit : `${unit} a day`, color: barColor }]
+          if (bucket.average !== null) rows.push({ value: format(bucket.average), label: '7-day average', color: lineColor })
           return tooltip(bucketName(bucket.start, size), rows)
         },
       },
@@ -98,7 +111,7 @@ export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, u
         axisTick: { show: false },
         axisLabel: {
           color: theme['ink-2'],
-          fontSize: 12,
+          fontSize,
           hideOverlap: true,
           showMaxLabel: true,
           alignMaxLabel: 'right',
@@ -111,30 +124,46 @@ export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, u
         min: 0,
         max: Math.ceil(top / step) * step,
         interval: step,
-        axisLabel: { color: theme['ink-2'], fontSize: 12, formatter: axisFormat },
+        axisLabel: { color: theme['ink-2'], fontSize, formatter: axisFormat },
         splitLine: { lineStyle: { color: theme.line, width: 1 } },
       },
       series: [
         {
           type: 'bar',
+          // The library would switch the mark off again on a click. Only the code below chooses a bar.
+          silent: true,
           data: buckets.map(b => b.value),
           barMaxWidth: 24,
           barCategoryGap: thin ? '22%' : '28%',
-          itemStyle: { color: hasAverage ? theme[`${kind}-soft`] : strong, borderRadius: thin ? [2, 2, 0, 0] : [4, 4, 0, 0] },
-          emphasis: { itemStyle: { color: strong } },
+          itemStyle: { color: barColor, borderRadius: thin ? [2, 2, 0, 0] : [4, 4, 0, 0] },
+          emphasis: { itemStyle: { color: lineColor } },
+          selectedMode: 'single',
+          select: { itemStyle: { color: lineColor, borderWidth: 0 } },
         },
         ...(hasAverage
-          ? [{ type: 'line', data: buckets.map(b => b.average), showSymbol: false, lineStyle: { color: strong, width: 2, cap: 'round', join: 'round' }, itemStyle: { color: strong }, emphasis: { disabled: true }, z: 3 }]
+          // Drawn twice: a wider line in the color of the card keeps the average apart from the bars behind it.
+          ? [theme.surface, lineColor].map((color, i) => ({ type: 'line', data: buckets.map(b => b.average), showSymbol: false, silent: true, lineStyle: { color, width: i ? 2 : 5, cap: 'round', join: 'round' }, itemStyle: { color }, emphasis: { disabled: true }, z: 3 + i }))
           : []),
       ],
     }
-  }, [buckets, size, kind, format, axisFormat, axisStep, unit, theme, strong, hasAverage])
+  }, [buckets, size, format, axisFormat, axisStep, unit, theme, barColor, lineColor, hasAverage])
 
   useEffect(() => {
     const instance = init(box.current!, null, { renderer: 'svg' })
     chart.current = instance
     const watcher = new ResizeObserver(() => instance.resize())
     watcher.observe(box.current!)
+    const pick = (event: { offsetX: number; offsetY: number }) => {
+      const at = [event.offsetX, event.offsetY]
+      if (!instance.containPixel({ gridIndex: 0 }, at)) return
+      const day = days.current[Math.round(instance.convertFromPixel({ gridIndex: 0 }, at)[0])]
+      if (day) setPicked(day)
+    }
+    instance.getZr().on('click', pick)
+    // A finger can slide along the bars until the right one is marked. A mouse only chooses with a click.
+    instance.getZr().on('mousemove', event => {
+      if ((event.event as { zrByTouch?: boolean }).zrByTouch) pick(event)
+    })
     return () => {
       watcher.disconnect()
       instance.dispose()
@@ -143,15 +172,20 @@ export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, u
 
   useEffect(() => chart.current?.setOption(option, { notMerge: true }), [option])
 
+  useEffect(() => {
+    if (pickedAt >= 0) chart.current?.dispatchAction({ type: 'select', seriesIndex: 0, dataIndex: pickedAt })
+  }, [option, pickedAt])
+
   return (
     <>
       <div ref={box} className="chart" style={{ height: 220 }} role="img" aria-label={label} />
       {hasAverage && (
         <div className="legend">
-          <span><i style={{ background: theme[`${kind}-soft`] }} />Each day</span>
-          <span><i className="stroke" style={{ background: strong }} />7-day average</span>
+          <span><i style={{ background: barColor }} />Each day</span>
+          <span><i className="stroke" style={{ background: lineColor }} />7-day average</span>
         </div>
       )}
+      {hasAverage && <DayReadout day={buckets[pickedAt]?.start} value={buckets[pickedAt]?.value == null ? undefined : `${format(buckets[pickedAt].value)} ${unit}`} onOpen={onOpen} />}
     </>
   )
 }

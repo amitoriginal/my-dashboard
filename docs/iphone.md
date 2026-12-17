@@ -8,7 +8,7 @@ means other people wrote about it. **Tested** means it was tried with this app o
 | Fact | What it means here | How sure |
 |---|---|---|
 | A page can't open iCloud Drive by itself or remember a folder | The person picks the folder for every refresh | [Not supported](https://caniuse.com/native-filesystem-api) up to 27.3, and Safari's makers [oppose it](https://github.com/WebKit/standards-positions/issues/28) |
-| A page can ask for a whole folder | **Load** reads all files in one go | **Tested** in the browser. Supported [since iOS 18.4](https://caniuse.com/input-file-directory) |
+| A page can ask for a whole folder | **Load** reads all files in one go | **Tested** on 17 December 2026. Supported [since iOS 18.4](https://caniuse.com/input-file-directory) |
 | The page gets a copy from the moment of picking | Newer files need a new pick | [Safari's source code](https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebKit/UIProcess/ios/forms/WKFileUploadPanel.mm) |
 | Safari deletes a site's data after 7 days without a visit. Apps on the Home Screen are exempt | Add the app to the Home Screen | [Apple](https://webkit.org/tracking-prevention/) |
 | An app on the Home Screen has its own storage, separate from Safari | Load the folder again after adding it | [Apple](https://webkit.org/tracking-prevention/) |

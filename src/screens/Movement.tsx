@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { WEEKDAYS, WeekdayBars } from '../charts/WeekdayBars'
 import { YearGrid } from '../charts/YearGrid'
 import { addDays, formatDay } from '../data/dates'
+import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { weekdayPattern, within } from '../stats/daily'
 import { formatCount } from '../ui/format'
@@ -9,7 +10,7 @@ import { Card, Empty } from '../ui/parts'
 
 const fullDay: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }
 
-export function Movement({ model }: { model: Model }) {
+export function Movement({ model, onDay }: { model: Model; onDay: (day: DayKey) => void }) {
   const { period: p, steps, lastDay, areas, areaOfDay, distance, floors } = model
   const byDay = useMemo(() => new Map(steps.map(d => [d.date, d.value])), [steps])
   const inPeriod = within(steps, p)
@@ -25,7 +26,7 @@ export function Movement({ model }: { model: Model }) {
         title="Every day of the last year"
         table={{ head: ['Day', 'Steps', 'Place'], rows: [...year].reverse().map(d => [formatDay(d.date, fullDay), formatCount(d.value), placeOf(d.date) ?? '']) }}
       >
-        <YearGrid steps={byDay} lastDay={lastDay} placeOf={placeOf} />
+        <YearGrid steps={byDay} lastDay={lastDay} placeOf={placeOf} onOpen={onDay} />
       </Card>
 
       <Card
@@ -43,12 +44,14 @@ export function Movement({ model }: { model: Model }) {
               const km = valueOn(distance, d.date)
               const floorCount = valueOn(floors, d.date)
               return (
-                <li key={d.date} className="split">
-                  <div>
-                    <h3>{formatDay(d.date, fullDay)}</h3>
-                    <p className="small">{[placeOf(d.date), km !== undefined && `${km.toFixed(1)} km`, floorCount !== undefined && `${floorCount} floors`].filter(Boolean).join(' · ')}</p>
-                  </div>
-                  <b>{formatCount(d.value)}</b>
+                <li key={d.date}>
+                  <button className="plain-row split" onClick={() => onDay(d.date)}>
+                    <span>
+                      <h3>{formatDay(d.date, fullDay)}</h3>
+                      <small className="small">{[placeOf(d.date), km !== undefined && `${km.toFixed(1)} km`, floorCount !== undefined && `${floorCount} floors`].filter(Boolean).join(' · ')}</small>
+                    </span>
+                    <b>{formatCount(d.value)}</b>
+                  </button>
                 </li>
               )
             })}

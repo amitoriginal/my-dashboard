@@ -5,7 +5,7 @@ import { setSetting, useSetting } from '../data/settings'
 import { STREETS_NOTE } from '../map/MapFrame'
 import type { Model } from '../model'
 import type { FileLoader } from '../ui/loader'
-import { Card } from '../ui/parts'
+import { Card, Switch } from '../ui/parts'
 
 const DAYS = 30
 
@@ -39,6 +39,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
   const withProblems = files?.filter(f => f.problems.length) ?? []
   const reading = loader.state.status === 'reading'
   const streets = useSetting('streets')
+  const solid = useSetting('solid')
 
   const remove = async () => {
     if (confirm('Delete all loaded data from this device? Your files in iCloud Drive stay as they are.')) await deleteEverything()
@@ -48,7 +49,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
     <>
       <Card title="Load your files" note="Files are read on this device and never uploaded. Loading again only adds what is new.">
         <div className="stack">
-          <button className="button main" onClick={loader.pickFolder} disabled={reading}>Choose Dashboard folder</button>
+          <button className="button main" onClick={loader.pickFolder} disabled={reading}>Load Dashboard folder</button>
           <button className="button" onClick={loader.pickFiles} disabled={reading}>Choose files instead</button>
         </div>
       </Card>
@@ -85,11 +86,12 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
       )}
 
       <Card title="Street map">
-        <label className="switch">
-          <span>Show streets on maps</span>
-          <input type="checkbox" role="switch" checked={streets ?? false} onChange={e => setSetting('streets', e.target.checked)} />
-        </label>
+        <Switch label="Show streets on maps" checked={streets ?? false} onChange={on => setSetting('streets', on)} />
         <p className="card-note">{STREETS_NOTE} While this is off, nothing is sent.</p>
+      </Card>
+
+      <Card title="Look" note="For anyone who uses Reduce Transparency. Safari does not tell this app about that setting.">
+        <Switch label="Solid bars instead of glass" checked={solid ?? false} onChange={on => setSetting('solid', on)} />
       </Card>
 
       <Card title="Privacy" note="Country outlines: Natural Earth.">

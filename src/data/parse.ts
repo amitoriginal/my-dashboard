@@ -3,9 +3,16 @@ import type { CalendarEvent, DayRecord, FileKind, ParsedFile, PlacePoint, PointS
 
 const ISO_HINT = 'In the shortcut, tap the date and set Date Format to ISO 8601.'
 
+/**
+ * What Shortcuts can save text as. A photo or a program file may start with the same word as one of ours.
+ * An ending of digits is part of a date, as in "health-16.12.2026".
+ */
+const TEXT_FILE = /^[^.]+$|\.(?:txt|text|csv|md|rtf|json|html?|\d+)$/
+
 export function fileKind(name: string): FileKind {
   const n = name.toLowerCase()
   if (n.endsWith('.geojson')) return 'track'
+  if (!TEXT_FILE.test(n)) return 'unknown'
   if (n.startsWith('health')) return 'health'
   if (n.startsWith('location')) return 'location'
   if (n.startsWith('photos')) return 'photos'

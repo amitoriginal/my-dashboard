@@ -1,7 +1,8 @@
 # Files the app reads
 
 The shortcuts write these files and the app reads them. The **Data** tab in the app has the steps for each shortcut.
-A file is recognized by how its name starts, and everything else in the folder is ignored.
+A file is recognized by how its name starts, and it must be a text file or `.geojson`. Everything else is ignored.
+Folders inside the chosen one are read too, so choose the Dashboard folder itself and not one around it.
 
 The examples below are part of the tests, so they always match what the app can read.
 

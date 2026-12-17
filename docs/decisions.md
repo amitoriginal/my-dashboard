@@ -65,6 +65,37 @@ address lookup would send exact positions to a server.
 Each shortcut saves the last seven days and not only today, because an iPhone regularly skips a run. The rules for
 files that disagree are in [files.md](files.md).
 
+## It looks like Liquid Glass, made with plain CSS
+
+Buttons, bars and panels look like Apple's Liquid Glass, and follow
+[Apple's rule](https://developer.apple.com/design/human-interface-guidelines/materials) that glass belongs to controls and
+not to content. `src/ui/LensRow.tsx` is the lens that travels between choices and follows a finger.
+
+Transparency alone isn't enough: on a white card there is nothing to shine through, and a clear button looks like a white
+pill. So the light does most of the work. The upper inside edge is in shade, the lower one glows, two thin reflections run
+along the inside, and the rim picks up a little color.
+
+- **No real bending.** Safari can't distort what is behind an element
+  ([WebKit bug](https://bugs.webkit.org/show_bug.cgi?id=245510)), and Apple doesn't offer its own glass to websites.
+- **Apple's own parts stay.** The period menu, the switches and the slider are the iPhone's own controls, so they look
+  like the rest of the phone.
+- **A switch for plain bars.** Safari doesn't tell a page about Reduce Transparency, so there is a switch on the Data tab.
+  Increase Contrast is respected by itself.
+
+Turned down: [Liquid Glass UI](https://liquidglass.onemorethink.dev/), a kit that does bend the page. It redraws a copy
+of the page for that, which leaves out shadows and some effects and has to be painted again while a map moves. It would
+also bring about 1 MB of source code, Tailwind and packages that are still in beta.
+
+## It follows Apple's guidelines and WCAG 2.2 AA
+
+The sizes and contrasts come from Apple's
+[accessibility guidelines](https://developer.apple.com/design/human-interface-guidelines/accessibility) and from
+[WCAG 2.2](https://www.w3.org/TR/WCAG22/). Two choices follow from them:
+
+- **Day leaves one finger to the page.** A swipe on its map scrolls on, and two fingers move the map. On the Map screen
+  the map is the point, so one finger moves it.
+- **No swipe to change the day.** Apple advises against extra gestures where buttons already do the job.
+
 ## A few fixed questions instead of every possible pattern
 
 Trends asks a short list of questions, such as weekends against weekdays. Checking everything against everything would

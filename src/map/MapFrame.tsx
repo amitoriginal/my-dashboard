@@ -16,11 +16,11 @@ export function MapFrame({ base, tall }: { base: BaseMap; tall?: boolean }) {
         <div ref={box} className="map-canvas" />
         {message && <p className="map-message">{message}</p>}
         <div className="map-buttons">
-          {wanted === false && !asking && <button onClick={() => setAsking(true)}>Show streets</button>}
-          {streets && <button onClick={() => setSetting('flat', !flat)} aria-label={flat ? 'Switch to 3D' : 'Switch to 2D'}>{flat ? '3D' : '2D'}</button>}
+          {wanted === false && !asking && <button className="glass" onClick={() => setAsking(true)}>Show streets</button>}
+          {streets && <button className="glass" onClick={() => setSetting('flat', !flat)} aria-label={flat ? 'Switch to 3D' : 'Switch to 2D'}>{flat ? '3D' : '2D'}</button>}
         </div>
         {asking && (
-          <div className="map-question" role="dialog" aria-label="Show streets">
+          <div className="map-question glass panel" role="dialog" aria-label="Show streets">
             <p>{STREETS_NOTE}</p>
             <div>
               <button className="button main" onClick={() => { setAsking(false); void setSetting('streets', true) }}>Turn on</button>

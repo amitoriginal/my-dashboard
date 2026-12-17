@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Chevron } from '../ui/parts'
 
 /** Marks a value that is inserted in Shortcuts, as opposed to text that is typed. */
 const V = ({ children }: { children: ReactNode }) => <mark>{children}</mark>
@@ -186,12 +187,12 @@ const GUIDES: Guide[] = [
   },
 ]
 
-export function Setup({ onBack }: { onBack: () => void }) {
+export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides: (open: string[]) => void; onBack: () => void }) {
   return (
     <>
-      <header className="head">
+      <header className="head back">
+        <button className="button glass" onClick={onBack} aria-label="Back"><Chevron to="left" /></button>
         <h1>Save your data</h1>
-        <button className="button" onClick={onBack}>Back</button>
       </header>
 
       <section className="card guide">
@@ -206,8 +207,8 @@ export function Setup({ onBack }: { onBack: () => void }) {
 
       {GUIDES.map(guide => (
         <section key={guide.title} className="card guide">
-          <details>
-            <summary>{guide.title}</summary>
+          <details open={guides.includes(guide.title)}>
+            <summary onClick={e => { e.preventDefault(); onGuides(guides.includes(guide.title) ? guides.filter(g => g !== guide.title) : [...guides, guide.title]) }}>{guide.title}</summary>
             <ol className="steps">{guide.actions}</ol>
             <h3>When it runs</h3>
             {guide.run}

@@ -13,7 +13,7 @@ const line = (route: RoutePoint[]) => collection(route.length > 1 ? [{ type: 'Fe
 /** One day's saves in order. The line joins them; it is not the exact way that was taken. */
 export default function DayMap({ story, minute, focus }: { story: DayStory; minute: number; focus?: Position }) {
   const { day, route, stops } = story
-  const base = useBaseMap(route, CLOSEST)
+  const base = useBaseMap(route, { closest: CLOSEST, scrollable: true })
   const { view, theme, fit, flyTo } = base
   const fitted = useRef<string>(undefined)
   const visited = useRef<Position>(undefined)

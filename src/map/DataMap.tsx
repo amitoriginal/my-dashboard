@@ -25,7 +25,7 @@ interface DataMapProps {
 
 /** Circles whose area shows the value, so twice the value looks twice as large. */
 export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose, onMove }: DataMapProps) {
-  const base = useBaseMap(areas, CLOSEST)
+  const base = useBaseMap(areas, { closest: CLOSEST })
   const { view, streets, fit, flyTo } = base
   const moved = useRef(onMove)
   const choose = useRef(onChoose)
@@ -58,6 +58,16 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose
   useEffect(() => {
     if (!view) return
     const top = Math.max(...bubbles.map(b => b.value), 1)
+    const elements: HTMLElement[] = []
+    // Touch areas are larger than small circles and can cover a neighbor. The circle seen under the finger wins, and
+    // the topmost of several.
+    const under = ({ clientX, clientY }: MouseEvent) => {
+      const at = elements.findLastIndex(e => {
+        const box = e.getBoundingClientRect()
+        return Math.hypot(clientX - (box.x + box.width / 2), clientY - (box.y + box.height / 2)) <= box.width / 2
+      })
+      return at < 0 ? undefined : at
+    }
     // Largest first, so small circles lie on top and can always be tapped.
     const markers = bubbles.map((bubble, i) => {
       const size = Math.max(SMALLEST, LARGEST * Math.sqrt(bubble.value / top))
@@ -73,8 +83,9 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose
       }
       element.addEventListener('click', event => {
         event.stopPropagation()
-        choose.current(bubble)
+        choose.current(bubbles[under(event) ?? i])
       })
+      elements.push(element)
       return new Marker({ element }).setLngLat([bubble.lon, bubble.lat]).addTo(view)
     })
     return () => markers.forEach(m => m.remove())

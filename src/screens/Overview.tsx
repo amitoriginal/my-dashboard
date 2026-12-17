@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { bucketTable, DailyBars } from '../charts/DailyBars'
 import { formatDay } from '../data/dates'
+import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { daysPerArea } from '../stats/areas'
 import { buckets, bucketSize, change, mean, within } from '../stats/daily'
@@ -29,7 +30,7 @@ function Finding({ insight }: { insight: Insight }) {
   )
 }
 
-export function Overview({ model }: { model: Model }) {
+export function Overview({ model, onDay }: { model: Model; onDay: (day: DayKey) => void }) {
   const { period: p, steps, distance, floors, screen, areas, areaOfDay, lastPlaceDay, unfinished, insights } = model
   const size = bucketSize(p.days)
   const bars = useMemo(() => buckets(steps, p), [steps, p])
@@ -56,7 +57,7 @@ export function Overview({ model }: { model: Model }) {
           <>
             <p className="big">{formatCount(stepAverage)}</p>
             <Delta share={change(steps, p)} days={p.days} moreIsGood />
-            <DailyBars buckets={bars} size={size} kind="steps" format={formatCount} axisFormat={formatThousands} axisStep={1000} unit="steps" label={`Steps, average ${formatCount(stepAverage)} a day`} />
+            <DailyBars buckets={bars} size={size} kind="steps" format={formatCount} axisFormat={formatThousands} axisStep={1000} unit="steps" label={`Steps, average ${formatCount(stepAverage)} a day`} onOpen={onDay} />
           </>
         )}
       </Card>

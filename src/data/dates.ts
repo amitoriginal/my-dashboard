@@ -30,6 +30,21 @@ export const isWeekend = (day: DayKey) => weekday(day) >= 5
 
 export const weekStart = (day: DayKey): DayKey => addDays(day, -weekday(day))
 
+/** Every day of a month such as 2026-12. */
+export function daysOfMonth(month: string): DayKey[] {
+  const days: DayKey[] = []
+  for (let day = `${month}-01`; day.startsWith(month); day = addDays(day, 1)) days.push(day)
+  return days
+}
+
+/** Every month from the first of these days to the last, newest first. The days come oldest first. */
+export function monthsOf(days: DayKey[]): string[] {
+  const months: string[] = []
+  const last = days.at(-1)?.slice(0, 7) ?? ''
+  for (let month = days[0]?.slice(0, 7); month && month <= last; month = addDays(`${month}-01`, 32).slice(0, 7)) months.unshift(month)
+  return months
+}
+
 /** Minutes since midnight, as the clock on the phone showed it. Tracks are saved in UTC, so those are converted. */
 export function minutesOf(time: string, isUtc = false) {
   if (isUtc) {

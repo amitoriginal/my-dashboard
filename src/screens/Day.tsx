@@ -1,11 +1,13 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, formatClock, formatDay } from '../data/dates'
 import { nameSpot } from '../data/db'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { DAY_MINUTES, placeAt, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
+import { Calendar } from '../ui/Calendar'
 import { formatCount, formatDuration } from '../ui/format'
 import { NameForm } from '../ui/NameForm'
+import { Chevron } from '../ui/parts'
 
 const DayMap = lazy(() => import('../map/DayMap'))
 
@@ -19,7 +21,7 @@ function Lanes({ story, minute }: { story: DayStory; minute: number }) {
   const lanes = [
     { name: 'Places', shown: story.stops.length > 0, parts: story.stops.map((s, i) => <i key={i} style={{ left: percent(s.from), width: percent(s.to - s.from), background: KIND_COLORS.stop }} />) },
     { name: 'Calendar', shown: story.events.length > 0, parts: story.events.map((e, i) => <i key={i} style={{ left: percent(e.from), width: percent(e.to - e.from), background: KIND_COLORS.event }} />) },
-    { name: 'Screen', shown: Boolean(story.hourly), parts: story.hourly?.map((s, h) => s > 0 && <i key={h} style={{ left: percent(h * 60), width: `calc(${percent(60)} - 1px)`, background: KIND_COLORS.screen, opacity: 0.25 + 0.75 * (s / busiest) }} />) },
+    { name: 'Screen', shown: Boolean(story.hourly), parts: story.hourly?.map((s, h) => s > 0 && <i key={h} className="hour" style={{ left: percent(h * 60), width: `calc(${percent(60)} - 1px)`, height: `${(s / busiest) * 100}%`, background: KIND_COLORS.screen }} />) },
   ].filter(l => l.shown)
   if (!lanes.length) return null
   return (
@@ -30,6 +32,7 @@ function Lanes({ story, minute }: { story: DayStory; minute: number }) {
   )
 }
 
+/** The day in numbers, or nothing at all for a day that has none. */
 function Facts({ story }: { story: DayStory }) {
   const { record, screenSeconds, weather, photos } = story
   const facts = [
@@ -39,7 +42,13 @@ function Facts({ story }: { story: DayStory }) {
     photos > 0 && [formatCount(photos), photos === 1 ? 'photo' : 'photos'],
     weather !== undefined && [weather, 'weather'],
   ].filter(f => f !== false)
-  return <dl className="facts">{facts.map(([value, label]) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl>
+  if (!facts.length && !story.allDay.length) return null
+  return (
+    <section className="card">
+      {facts.length > 0 && <dl className="facts">{facts.map(([value, label]) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl>}
+      {story.allDay.length > 0 && <p className="card-note">All day: {story.allDay.join(', ')}</p>}
+    </section>
+  )
 }
 
 function Row({ entry, later, onChoose, naming, onName, canName }: {
@@ -74,13 +83,24 @@ export function Day({ model, day, onDay }: { model: Model; day: DayKey; onDay: (
   const [focus, setFocus] = useState<Entry['at']>()
   const [naming, setNaming] = useState<string>()
 
-  const go = (next: DayKey | undefined) => {
-    if (!next) return
+  const [choosing, setChoosing] = useState(false)
+  // The pressed day disappears with the calendar, so the date takes over. Otherwise VoiceOver starts again at the top.
+  const title = useRef<HTMLButtonElement>(null)
+  const closeCalendar = useCallback((refocus: boolean) => {
+    setChoosing(false)
+    if (refocus) title.current?.focus({ preventScroll: true })
+  }, [])
+  const withMap = useMemo(() => new Set(data.points.map(p => p.day)), [data])
+
+  // Another day starts afresh, wherever it was chosen.
+  const [shown, setShown] = useState(day)
+  if (shown !== day) {
+    setShown(day)
     setMinute(DAY_MINUTES)
     setPlaying(false)
     setNaming(undefined)
     setFocus(undefined)
-    onDay(next)
+    setChoosing(false)
   }
 
   // Ends by itself at midnight, so no timer keeps running in the background.
@@ -107,13 +127,16 @@ export function Day({ model, day, onDay }: { model: Model; day: DayKey; onDay: (
 
   return (
     <>
-      <div className="day-picker">
-        <button className="button" onClick={() => go(before)} disabled={!before} aria-label="Earlier day">‹</button>
-        <label>
-          <b>{formatDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b>
-          <input type="date" value={day} min={daysWithData[0]} max={daysWithData.at(-1)} onChange={e => e.target.value && go(e.target.value)} aria-label="Choose a day" />
-        </label>
-        <button className="button" onClick={() => go(after)} disabled={!after} aria-label="Later day">›</button>
+      <div className="day-top">
+        <div className="day-picker glass">
+          <button onClick={() => before && onDay(before)} disabled={!before} aria-label="Earlier day"><Chevron to="left" /></button>
+          <button ref={title} className="day-title" onClick={() => setChoosing(c => !c)} aria-expanded={choosing}>
+            <span>{formatDay(day, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+            <Chevron />
+          </button>
+          <button onClick={() => after && onDay(after)} disabled={!after} aria-label="Later day"><Chevron to="right" /></button>
+        </div>
+        {choosing && <Calendar day={day} days={daysWithData} withMap={withMap} onPick={d => { closeCalendar(true); onDay(d) }} onClose={closeCalendar} />}
       </div>
 
       {!hasAnything ? <section className="card"><p className="small">Nothing was saved on this day.</p></section> : (
@@ -138,7 +161,7 @@ export function Day({ model, day, onDay }: { model: Model; day: DayKey; onDay: (
             {minute < DAY_MINUTES && <p className="card-note">{stopNow && saved ? `Last saved place: ${stopNow.spot.name}, at ${formatClock(saved.minute)}` : here ? `Last photo at ${formatClock(here.minute)}` : 'No place saved yet at this time'}</p>}
           </section>
 
-          <section className="card"><Facts story={story} />{story.allDay.length > 0 && <p className="card-note">All day: {story.allDay.join(', ')}</p>}</section>
+          <Facts story={story} />
 
           {story.entries.length > 0 && (
             <section className="card">
@@ -172,7 +195,7 @@ export function Day({ model, day, onDay }: { model: Model; day: DayKey; onDay: (
           )}
         </>
       )}
-      {yearAgo && <button className="button wide" onClick={() => go(yearAgo)}>See a year earlier</button>}
+      {yearAgo && <button className="button wide" onClick={() => { onDay(yearAgo); scrollTo(0, 0) }}>See a year earlier</button>}
     </>
   )
 }

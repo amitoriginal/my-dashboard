@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { bucketTable, DailyBars } from '../charts/DailyBars'
+import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { buckets, bucketSize, change, mean, weekendSplit, within } from '../stats/daily'
 import { formatDuration } from '../ui/format'
@@ -8,7 +9,7 @@ import { Card, Delta, Empty, NamedBars, Tile } from '../ui/parts'
 const TOP_APPS = 8
 const hours = (seconds: number) => (seconds === 0 ? '0' : `${seconds / 3600}h`)
 
-export function ScreenTime({ model }: { model: Model }) {
+export function ScreenTime({ model, onDay }: { model: Model; onDay: (day: DayKey) => void }) {
   const { period: p, screen, data } = model
   const size = bucketSize(p.days)
   const bars = useMemo(() => buckets(screen, p), [screen, p])
@@ -34,7 +35,7 @@ export function ScreenTime({ model }: { model: Model }) {
       <Card title="Screen time a day" table={bucketTable(bars, size, 'Screen time', formatDuration)}>
         <p className="big">{formatDuration(average)}</p>
         <Delta share={change(screen, p)} days={p.days} />
-        <DailyBars buckets={bars} size={size} kind="screen" format={formatDuration} axisFormat={hours} axisStep={3600} unit="on screen" label={`Screen time, average ${formatDuration(average)} a day`} />
+        <DailyBars buckets={bars} size={size} kind="screen" format={formatDuration} axisFormat={hours} axisStep={3600} unit="on screen" label={`Screen time, average ${formatDuration(average)} a day`} onOpen={onDay} />
       </Card>
 
       <div className="tiles">

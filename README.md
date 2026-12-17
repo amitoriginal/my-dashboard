@@ -5,7 +5,7 @@ It has never once brought this up, so I built a web page that does.
 
 ![Three screens of the app: a day on a 3D map, a map of places, and trends](docs/screenshot.webp)
 
-<sub>The person in the pictures is made up, and so are the 7,123 steps a day. Map by [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright).</sub>
+<sub>The person in the pictures is made up, and so are the 7,036 steps a day. Map by [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright).</sub>
 
 **[Open the app](https://amitoriginal.github.io/my-dashboard/).** It starts with the made-up person, so you can look around
 before telling it anything about yourself.
@@ -18,13 +18,15 @@ before telling it anything about yourself.
 - **Trends:** finds patterns, such as walking more at weekends. When it doesn't have enough days to be sure, it says
   so. For a dashboard, that counts as character.
 
+The controls are made of glass that looks like Apple's, so your bad habits have never been this well presented.
+
 ## How it works
 
 1. Apple's Shortcuts app quietly saves your data to a folder in iCloud Drive.
-2. You open this page, tap **Load** and pick the folder.
+2. You open this page, go to **Data**, tap **Load** and pick the folder.
 3. Charts happen.
 
-Why isn't it a real app? Keeping your own app on your own phone costs $99 a year. This costs about three taps.
+Why isn't it a real app? Keeping your own app on your own phone costs $99 a year. This costs about four taps.
 
 ## Who sees your data
 
@@ -39,7 +41,7 @@ npm install
 npm run dev
 ```
 
-No data yet? Tap **Load** and pick `test-data/Dashboard`, a few weeks in the life of someone who doesn't exist and
+No data yet? Load `test-data/Dashboard` in the **Data** tab, a few weeks in the life of someone who doesn't exist and
 still walks more than most of us.
 
 For an iPhone on the same Wi-Fi, run `npm run phone` and open the "Network" address it prints.

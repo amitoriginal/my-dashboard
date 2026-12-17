@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { addDays, formatDay, weekStart } from '../data/dates'
 import type { DayKey } from '../data/types'
+import { DayReadout } from '../ui/DayReadout'
 import { formatCount } from '../ui/format'
 
 const LEVELS = [2500, 5000, 7500, 10000]
@@ -8,7 +9,7 @@ const LEVEL_NAMES = ['under 2,500', 'to 5,000', 'to 7,500', 'to 10,000', 'more']
 const levelOf = (steps: number) => 1 + LEVELS.filter(limit => steps >= limit).length
 
 /** One square per day for the last year, darker (or brighter, in dark mode) for more steps. */
-export function YearGrid({ steps, lastDay, placeOf }: { steps: Map<DayKey, number>; lastDay: DayKey; placeOf: (day: DayKey) => string | undefined }) {
+export function YearGrid({ steps, lastDay, placeOf, onOpen }: { steps: Map<DayKey, number>; lastDay: DayKey; placeOf: (day: DayKey) => string | undefined; onOpen: (day: DayKey) => void }) {
   const [picked, setPicked] = useState<DayKey>()
   const scroller = useRef<HTMLDivElement>(null)
   const first = weekStart(addDays(lastDay, -364))
@@ -29,7 +30,6 @@ export function YearGrid({ steps, lastDay, placeOf }: { steps: Map<DayKey, numbe
   }
 
   const value = steps.get(chosen)
-  const place = placeOf(chosen)
   return (
     <>
       <div className="heat-scroll" ref={scroller}>
@@ -59,10 +59,7 @@ export function YearGrid({ steps, lastDay, placeOf }: { steps: Map<DayKey, numbe
       <div className="heat-key" aria-hidden="true">
         {LEVEL_NAMES.map((name, i) => <span key={name}><i className={`level-${i + 1}`} />{name}</span>)}
       </div>
-      <p className="readout" aria-live="polite">
-        <b>{value === undefined ? 'No data' : `${formatCount(value)} steps`}</b>
-        {' '}on {formatDay(chosen, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}{place ? `, in ${place}` : ''}
-      </p>
+      <DayReadout day={chosen} value={value === undefined ? undefined : `${formatCount(value)} steps`} place={placeOf(chosen)} onOpen={onOpen} />
     </>
   )
 }

@@ -85,7 +85,14 @@ export interface BaseMap {
   flyTo: (place: Position, zoom: number) => void
 }
 
-export function useBaseMap(places: Position[], closest: number): BaseMap {
+interface BaseMapOptions {
+  /** How far the map may zoom in by itself. */
+  closest: number
+  /** Leaves one finger to the page, so a swipe on the map scrolls on. Two fingers move the map. */
+  scrollable?: boolean
+}
+
+export function useBaseMap(places: Position[], { closest, scrollable = false }: BaseMapOptions): BaseMap {
   const box = useRef<HTMLDivElement>(null)
   const theme = useTheme()
   const wanted = useSetting('streets')
@@ -126,6 +133,7 @@ export function useBaseMap(places: Position[], closest: number): BaseMap {
         maxPitch: 70,
         renderWorldCopies: false,
         attributionControl: false,
+        cooperativeGestures: scrollable,
         transformRequest: (url, type) => (type === 'Tile' ? { url: `${VIA_PAGE}://${url}` } : { url }),
       })
       if (streets) map.addControl(new AttributionControl({ compact: true }), 'bottom-right')
@@ -153,7 +161,7 @@ export function useBaseMap(places: Position[], closest: number): BaseMap {
       setView(undefined)
       map?.remove()
     }
-  }, [theme, closest, wanted, attempt])
+  }, [theme, closest, scrollable, wanted, attempt])
 
   useEffect(() => {
     if (state !== 'unavailable') return

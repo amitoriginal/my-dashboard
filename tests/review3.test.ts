@@ -1,13 +1,14 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, expect, it } from 'vitest'
-import { addDays, toDayKey } from '../src/data/dates'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { addDays, daysOfMonth, monthsOf, toDayKey } from '../src/data/dates'
 import { db, deleteEverything, loadFiles } from '../src/data/db'
 import { readSetting, setSetting } from '../src/data/settings'
-import { parsePlaces } from '../src/data/parse'
+import { fileKind, parsePlaces } from '../src/data/parse'
 import type { AreaName, Dataset } from '../src/data/types'
 import { buildModel } from '../src/model'
 import { tellDay } from '../src/stats/day'
 import { mapBubbles } from '../src/stats/mapData'
+import { recallPlace, rememberPlace, START } from '../src/ui/place'
 
 const today = toDayKey(new Date())
 const yesterday = addDays(today, -1)
@@ -34,6 +35,13 @@ it('keeps the street map off until someone turns it on, and keeps that choice wh
   expect(await readSetting('streets')).toBe(false)
 })
 
+it('ignores files that only start with the same word', async () => {
+  expect(['ScreenTime.tsx', 'photos-2026.heic', 'Location.pdf', 'calendar.ics'].map(fileKind)).toEqual(Array(4).fill('unknown'))
+  expect(['screentime-2026-12-15.txt', 'Health-2026-12-16.TXT', 'location', 'photos-2025.csv', 'health-16.12.2026'].map(fileKind)).toEqual(['screentime', 'health', 'location', 'photos', 'health'])
+  const result = await loadFiles([new File(['export {}'], 'ScreenTime.tsx'), new File([`${yesterday}T08:00:00Z | 47.38 | 8.54 | Zurich`], 'location.txt')])
+  expect(result).toMatchObject({ filesRead: 1, ignored: 1, placesAdded: 1, problems: [] })
+})
+
 it('knows which area names the person chose', () => {
   const lines = [`${yesterday}T08:00:00Z | 47.38 | 8.54 | Zurich`, `${yesterday}T18:00:00Z | 46.95 | 7.45 | Bern`]
   const bubbles = mapBubbles(model(lines, [{ id: 'x', lat: 46.95, lon: 7.45, name: 'Parents' }]), 'time', false)
@@ -46,4 +54,44 @@ it('puts a stop where it was saved that day, not where the place was first seen'
   expect(m.spots.size).toBe(1)
   expect(story.stops[0]).toMatchObject({ lat: 47.3812, lon: 8.54 })
   expect(story.entries[0].at).toEqual({ lat: story.route[0].lat, lon: story.route[0].lon })
+})
+
+it('lists the days of a month and the months in between', () => {
+  expect(daysOfMonth('2028-02')).toHaveLength(29)
+  expect([daysOfMonth('2026-12')[0], daysOfMonth('2026-12').at(-1)]).toEqual(['2026-12-01', '2026-12-31'])
+  expect(monthsOf(['2025-11-30', '2026-01-02', '2026-02-01'])).toEqual(['2026-02', '2026-01', '2025-12', '2025-11'])
+  expect(monthsOf(['2026-12-17'])).toEqual(['2026-12'])
+  expect(monthsOf([])).toEqual([])
+})
+
+describe('opening the app again', () => {
+  const store = new Map<string, string>()
+  const hour = 60 * 60 * 1000
+  const place = { tab: 'trends', part: 'screen', range: 365, day: '2026-12-03', setup: true, guides: ['1. Save places'], scroll: 420 } as const
+  beforeEach(() => {
+    store.clear()
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('continues exactly where it was after a short break', () => {
+    rememberPlace({ ...place, guides: [...place.guides] }, 1000)
+    expect(recallPlace(1000 + hour)).toEqual(place)
+  })
+
+  it('keeps the screen and the period after a long break, but not an old day', () => {
+    rememberPlace({ ...place, guides: [...place.guides] }, 1000)
+    expect(recallPlace(1000 + 5 * hour)).toEqual({ ...START, tab: 'trends', part: 'screen', range: 365 })
+  })
+
+  it('starts from the beginning when nothing usable was saved', () => {
+    expect(recallPlace()).toEqual(START)
+    for (const text of ['not json', '{"tab":"gone","part":7,"range":12,"day":"soon","at":1}', 'null']) {
+      store.set('where-i-was', text)
+      expect(recallPlace(2)).toEqual(START)
+    }
+    vi.stubGlobal('localStorage', undefined)
+    expect(recallPlace()).toEqual(START)
+    expect(() => rememberPlace(START)).not.toThrow()
+  })
 })

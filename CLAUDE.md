@@ -1,8 +1,8 @@
 # My Dashboard
 
 A web app for one person's iPhone. Apple's Shortcuts app saves files to a `Dashboard` folder in iCloud Drive.
-The person opens this page, taps **Load** and picks that folder. The page turns the files into a day replay, a
-map and trends. There is no server and no account.
+The person opens this page, taps **Load Dashboard folder** in the Data tab and picks that folder. The page turns the
+files into a day replay, a map and trends. There is no server and no account.
 
 ## Where the context is
 
@@ -38,6 +38,13 @@ A push to `main` publishes the app to https://amitoriginal.github.io/my-dashboar
   route. A value based on few days says so. A pattern is never called a cause.
 - **Plain words on screen.** Short sentences, no jargon. A *save* is one entry from a shortcut, a *place* is a
   single spot, and an *area* is about the size of a city.
+- **One row of tabs per screen.** Tabs choose what to look at. A setting such as the period is a menu at the top right.
+- **Loading lives in the Data tab only.** The other screens have no Load button.
+- **Glass for everything that can be pressed, and nothing else.** Buttons, menus, bars and panels are glass. Cards, lists
+  and charts stay solid, as Apple asks. Only the one main button of a screen is smoky glass (`.button.main`). The look
+  comes from the `--glass-*` values in `src/styles.css`, so change it there and not on single buttons.
+- **Easy to touch and read.** Touch areas are 44 px, and never under 28. Text has 4.5:1 contrast, and bars, dots and
+  circles have 3:1. Nothing is cut off with text at double size (`font-size: 34px` on `html`).
 - **Light and dark.** Check both at 402 × 874, the size of an iPhone 17. Colors are defined once, in
   `src/styles.css`. Charts and maps get them through `src/charts/theme.ts`.
 
@@ -55,7 +62,8 @@ A push to `main` publishes the app to https://amitoriginal.github.io/my-dashboar
   any server that serves `dist`.
 - Check maps in a normal or headless browser such as Edge or Chrome. The Browser pane in the Claude app draws no
   map while it is hidden, and it can't store files for offline use.
-- `test-data/Dashboard` holds made-up files for the **Load** button.
+- To test touch on charts, let the test browser use an iPhone's user agent. In Edge, ECharts ignores a moving finger.
+- `test-data/Dashboard` holds made-up files to load.
 
 ## Traps
 

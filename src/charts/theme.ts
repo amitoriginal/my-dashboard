@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
-const COLORS = ['surface', 'ink', 'ink-2', 'line', 'axis', 'steps', 'steps-soft', 'screen', 'screen-soft', 'places', 'photos', 'water', 'land', 'border'] as const
+const COLORS = ['surface', 'ink', 'ink-2', 'line', 'axis', 'steps', 'steps-line', 'screen', 'screen-line', 'places', 'photos', 'water', 'land', 'border'] as const
 
 export type Theme = Record<(typeof COLORS)[number], string>
 

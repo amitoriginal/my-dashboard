@@ -5,6 +5,7 @@ import type { DayKey } from '../data/types'
 import type { MapWindow } from '../map/DataMap'
 import type { Model } from '../model'
 import { mapBubbles, type Bubble, type Layer } from '../stats/mapData'
+import { LensRow } from '../ui/LensRow'
 import { NameForm } from '../ui/NameForm'
 import { Card } from '../ui/parts'
 
@@ -44,13 +45,9 @@ export function MapScreen({ model, onDay }: { model: Model; onDay: (day: DayKey)
 
   return (
     <>
-      <div className="range layers" role="group" aria-label="Show on the map">
-        {(Object.keys(LAYERS) as Layer[]).map(l => (
-          <button key={l} aria-pressed={layer === l} onClick={() => setLayer(l)}><i style={{ background: LAYERS[l].color }} />{LAYERS[l].name}</button>
-        ))}
-      </div>
+      <LensRow className="range layers" label="Show on the map" value={layer} onChange={setLayer} items={(Object.keys(LAYERS) as Layer[]).map(key => ({ key, content: <><i style={{ background: LAYERS[key].color }} />{LAYERS[key].name}</> }))} />
 
-      <section className="card" aria-label="Map">
+      <section className="card">
         <Suspense fallback={<div className="map tall"><p className="map-message">Opening the map…</p></div>}>
           <DataMap bubbles={bubbles} areas={areas} color={about.color} chosen={chosen?.id} focus={focus} onChoose={choose} onMove={setSeen} />
         </Suspense>

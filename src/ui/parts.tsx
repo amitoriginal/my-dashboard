@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Range } from '../stats/daily'
 import { formatPercent } from './format'
+import { LensRow } from './LensRow'
 
 export interface TableData { head: string[]; rows: string[][] }
 
@@ -16,7 +17,7 @@ export function Card({ title, table, note, children }: { title: string; table?: 
         )}
       </div>
       {asTable && table ? (
-        <div className="table-wrap">
+        <div className="table-wrap" role="region" aria-label={`${title}, as a table`} tabIndex={0}>
           <table>
             <thead><tr>{table.head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody>{table.rows.map((row, i) => <tr key={i}>{row.map((cell, k) => <td key={k}>{cell}</td>)}</tr>)}</tbody>
@@ -28,24 +29,45 @@ export function Card({ title, table, note, children }: { title: string; table?: 
   )
 }
 
-const RANGES: [Range, string][] = [[30, '30 days'], [90, '90 days'], [365, '1 year'], ['all', 'All']]
+export const RANGES: [Range, string][] = [[30, '30 days'], [90, '90 days'], [365, '1 year'], ['all', 'All time']]
 
 /** A row of choices where one is always selected. */
-export function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: Record<T, string>; value: T; onChange: (v: T) => void }) {
+export function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: Record<T, ReactNode>; value: T; onChange: (v: T) => void }) {
+  return <LensRow className="range" label={label} items={(Object.keys(options) as T[]).map(key => ({ key, content: options[key] }))} value={value} onChange={onChange} />
+}
+
+/** Points down, for something that opens. `to` turns it sideways, for something that moves. */
+export const Chevron = ({ to }: { to?: 'left' | 'right' }) => (
+  <svg width={to ? 20 : 12} height={to ? 20 : 12} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={to ? 1.5 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={to === 'left' ? 'M7.500 2.500 4 6l3.500 3.500' : to === 'right' ? 'M4.500 2.500 8 6l-3.500 3.500' : 'M2.500 4.500 6 8l3.500-3.500'} /></svg>
+)
+
+/** One value that opens the phone's own menu. For a setting, where a row of tabs would look like more screens. */
+export function Select({ label, options, value, onChange, floating }: { label: string; options: [string, string][]; value: string; onChange: (v: string) => void; floating?: boolean }) {
   return (
-    <div className="range" role="group" aria-label={label}>
-      {(Object.keys(options) as T[]).map(o => <button key={o} aria-pressed={value === o} onClick={() => onChange(o)}>{options[o]}</button>)}
-    </div>
+    <span className={floating ? 'select glass' : 'select'}>
+      <select aria-label={label} value={value} onChange={e => onChange(e.target.value)}>
+        {options.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+      </select>
+      <Chevron />
+    </span>
   )
 }
 
 export function RangePicker({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
+  const options = RANGES.map(([range, name]): [string, string] => [String(range), name])
+  return <Select floating label="Period" options={options} value={String(value)} onChange={v => onChange(RANGES.find(([range]) => String(range) === v)![0])} />
+}
+
+/**
+ * An iPhone's own switch where the browser has it, with the glass knob and the small tap it gives in the finger.
+ * Elsewhere one is drawn that looks alike.
+ */
+export function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
-    <div className="range" role="group" aria-label="Period">
-      {RANGES.map(([range, label]) => (
-        <button key={label} aria-pressed={value === range} onClick={() => onChange(range)}>{label}</button>
-      ))}
-    </div>
+    <label className="switch">
+      <span>{label}</span>
+      <input type="checkbox" role="switch" {...{ switch: '' }} checked={checked} onChange={e => onChange(e.target.checked)} />
+    </label>
   )
 }
 
@@ -103,17 +125,28 @@ export type Tab = keyof typeof ICONS
 
 export const TAB_NAMES: Record<Tab, string> = { day: 'Day', map: 'Map', trends: 'Trends', data: 'Data' }
 
+export const TRENDS_PARTS = { overview: 'Overview', movement: 'Movement', screen: 'Screen time' }
+export type TrendsPart = keyof typeof TRENDS_PARTS
+
 export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
   return (
-    <nav className="tabs" aria-label="Screens">
-      {(Object.keys(ICONS) as Tab[]).map(id => (
-        <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => onChange(id)}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={tab === id ? 2.2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={ICONS[id]} />
-          </svg>
-          {TAB_NAMES[id]}
-        </button>
-      ))}
-    </nav>
+    <LensRow
+      isNavigation
+      className="tabs glass"
+      label="Screens"
+      value={tab}
+      onChange={onChange}
+      items={(Object.keys(ICONS) as Tab[]).map(key => ({
+        key,
+        content: (
+          <>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={tab === key ? 2.2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={ICONS[key]} />
+            </svg>
+            {TAB_NAMES[key]}
+          </>
+        ),
+      }))}
+    />
   )
 }
