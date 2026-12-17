@@ -65,26 +65,32 @@ address lookup would send exact positions to a server.
 Each shortcut saves the last seven days and not only today, because an iPhone regularly skips a run. The rules for
 files that disagree are in [files.md](files.md).
 
-## It looks like Liquid Glass, made with plain CSS
+## It looks like Liquid Glass
 
 Buttons, bars and panels look like Apple's Liquid Glass, and follow
 [Apple's rule](https://developer.apple.com/design/human-interface-guidelines/materials) that glass belongs to controls and
-not to content. `src/ui/LensRow.tsx` is the lens that travels between choices and follows a finger.
+not to content.
 
-Transparency alone isn't enough: on a white card there is nothing to shine through, and a clear button looks like a white
-pill. So the light does most of the work. The upper inside edge is in shade, the lower one glows, two thin reflections run
-along the inside, and the rim picks up a little color.
+The first version had shade, reflections and a colored rim on every button, and a highlight that sprang to its place. It
+looked like plastic, and the spring looked like a shake. The values now come from the pictures in Apple's guidelines: a
+frosted pane, a hairline of half a pixel, a thin line of light inside it and a wide, soft shadow.
 
-- **No real bending.** Safari can't distort what is behind an element
-  ([WebKit bug](https://bugs.webkit.org/show_bug.cgi?id=245510)), and Apple doesn't offer its own glass to websites.
+- **Something behind the glass.** On a plain page glass has nothing to show. So Day and Map let their map run over the
+  full width, and the controls float on it.
+- **Real bending, but only on maps.** Safari can't distort what is behind an element
+  ([WebKit bug](https://bugs.webkit.org/show_bug.cgi?id=245510)), and Apple doesn't offer its own glass to websites. The
+  map is a picture this app draws itself, so it can be bent there (`src/map/bend.ts`). Over cards the glass is frosted.
+- **The highlight glides and never swings** (`src/ui/LensRow.tsx`). Inside it the row is shown a second time, in the color
+  of a chosen item and a little larger. Only transforms move it, so it stays smooth while the next screen is being built.
 - **Apple's own parts stay.** The period menu, the switches and the slider are the iPhone's own controls, so they look
   like the rest of the phone.
 - **A switch for plain bars.** Safari doesn't tell a page about Reduce Transparency, so there is a switch on the Data tab.
   Increase Contrast is respected by itself.
 
-Turned down: [Liquid Glass UI](https://liquidglass.onemorethink.dev/), a kit that does bend the page. It redraws a copy
-of the page for that, which leaves out shadows and some effects and has to be painted again while a map moves. It would
-also bring about 1 MB of source code, Tailwind and packages that are still in beta.
+The highlight that travels and magnifies is inspired by [Liquid Glass UI](https://liquidglass.onemorethink.dev/) and by
+Apple's tab bars. None of that kit's code is used. It bends a picture it takes of the page, and it was tried in a copy of
+this app: over white cards it looked gray, and on a slowed-down processor it needed 11 ms for every frame while scrolling,
+against less than 1 ms now. It would also bring about 1 MB of source code, Tailwind and packages that are still in beta.
 
 ## It follows Apple's guidelines and WCAG 2.2 AA
 

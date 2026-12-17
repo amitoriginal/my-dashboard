@@ -40,9 +40,12 @@ A push to `main` publishes the app to https://amitoriginal.github.io/my-dashboar
   single spot, and an *area* is about the size of a city.
 - **One row of tabs per screen.** Tabs choose what to look at. A setting such as the period is a menu at the top right.
 - **Loading lives in the Data tab only.** The other screens have no Load button.
-- **Glass for everything that can be pressed, and nothing else.** Buttons, menus, bars and panels are glass. Cards, lists
-  and charts stay solid, as Apple asks. Only the one main button of a screen is smoky glass (`.button.main`). The look
+- **Glass as in Apple's own apps.** Buttons, menus, bars and panels are glass: a frosted pane, a hairline and a soft shadow.
+  No lines inside it, no colored rims, and nothing that swings past its place. All of that was tried and looked like
+  plastic. Cards, lists and charts stay solid. Only the one main button of a screen is blue (`.button.main`). The look
   comes from the `--glass-*` values in `src/styles.css`, so change it there and not on single buttons.
+- **Maps run behind the controls.** Day and Map show their map over the full width (`src/ui/Stage.tsx`), because glass
+  only looks like glass with something behind it.
 - **Easy to touch and read.** Touch areas are 44 px, and never under 28. Text has 4.5:1 contrast, and bars, dots and
   circles have 3:1. Nothing is cut off with text at double size (`font-size: 34px` on `html`).
 - **Light and dark.** Check both at 402 × 874, the size of an iPhone 17. Colors are defined once, in

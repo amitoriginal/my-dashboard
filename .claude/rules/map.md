@@ -24,6 +24,9 @@ and is loaded only while its switch is on.
 - **A tilt set by hand stays** until the map moves by itself (`tiltedByHand`).
 - **Markers have their own stacking context** (`isolation` in `styles.css`). Without it, circles cover the buttons.
 - **`.map-canvas` is sized with width and height,** because the library's own styles reset its position.
+- **`bend.ts` is the last layer,** because it bends everything that was drawn before it. `draw` puts new layers below it.
+  It looks up names once and shares one picture, because asking the graphics chip on every frame is slow.
+- **The map is fitted between the controls.** `covered` measures what floats on it, so no place hides below the glass.
 
 ## Also
 

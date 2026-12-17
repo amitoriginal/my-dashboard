@@ -8,6 +8,7 @@ import type { GeometryCollection, Topology } from 'topojson-specification'
 import worldUrl from 'world-atlas/countries-50m.json?url'
 import { useTheme, type Theme } from '../charts/theme'
 import { useSetting } from '../data/settings'
+import { BEND, bendUnderGlass } from './bend'
 import { forFlatMap } from './world'
 
 setWorkerUrl(workerUrl)
@@ -16,6 +17,8 @@ setWorkerUrl(workerUrl)
 const STREETS_HOST = 'https://tiles.openfreemap.org/'
 const STREETS_URL = `${STREETS_HOST}styles/liberty`
 const STREETS_TIMEOUT = 8000
+/** Free space around the places, when the map moves to show them. */
+const EDGE = 44
 /** The credits must be readable at first. After this time they fold into a small button. */
 const CREDITS_TIME = 5000
 
@@ -67,6 +70,17 @@ async function streetStyle(): Promise<StyleSpecification> {
 
 export const boundsOf = (places: Position[]) => places.reduce((box, p) => box.extend([p.lon, p.lat]), new LngLatBounds())
 
+/** How much of the map is covered by the controls above it and by the panel below it. */
+function covered(map: HTMLElement) {
+  const box = map.getBoundingClientRect()
+  const stage = map.closest('.stage')
+  const parts = (names: string) => [...stage?.querySelectorAll(names) ?? []].map(part => part.getBoundingClientRect())
+  return {
+    top: Math.max(0, ...parts('.stage-top, .map-buttons > :not(.round)').map(part => part.bottom - box.top)),
+    bottom: Math.max(0, ...parts('.stage-panel, .map-notice').map(part => box.bottom - part.top)),
+  }
+}
+
 /** Looks straight down from afar and tilts while coming closer, so buildings stand up where they are drawn. */
 const tiltAt = (zoom: number) => Math.round(Math.min(1, Math.max(0, (zoom - 9.5) / 3.5)) * 55)
 
@@ -83,6 +97,8 @@ export interface BaseMap {
   retry: () => void
   fit: (places: Position[], duration: number) => void
   flyTo: (place: Position, zoom: number) => void
+  /** Moves the map just enough that a place does not hide behind the controls or the panel. */
+  reveal: (place: Position) => void
 }
 
 interface BaseMapOptions {
@@ -139,6 +155,8 @@ export function useBaseMap(places: Position[], { closest, scrollable = false }: 
       if (streets) map.addControl(new AttributionControl({ compact: true }), 'bottom-right')
       map.addControl(new ScaleControl({ maxWidth: 80 }), 'bottom-left')
       const opened = map
+      // Also when the phone took the graphics memory away in the background, and the map starts its drawing again.
+      map.on('style.load', () => { if (!opened.getLayer(BEND)) opened.addLayer(bendUnderGlass()) })
       // Does not wait for the streets themselves, so the person's own places show at once on a slow connection.
       map.once('style.load', () => {
         if (closed) return
@@ -197,7 +215,10 @@ export function useBaseMap(places: Position[], { closest, scrollable = false }: 
 
   const fit = useCallback((targets: Position[], duration: number) => {
     if (!view || !targets.length) return
-    const target = view.cameraForBounds(boundsOf(targets), { padding: 56, maxZoom: closest, bearing: view.getBearing() })
+    const { top, bottom } = covered(view.getContainer())
+    // With little room left, a smaller margin is better than places that are not shown at all.
+    const edge = Math.max(0, Math.min(EDGE, (view.getContainer().clientHeight - top - bottom) / 4))
+    const target = view.cameraForBounds(boundsOf(targets), { padding: { top: top + edge, bottom: bottom + edge, left: EDGE, right: EDGE }, maxZoom: closest, bearing: view.getBearing() })
     if (target?.zoom === undefined) return
     tiltedByHand.current = false
     // A tilted view shows less at the bottom and sides, so it steps back a little.
@@ -209,11 +230,21 @@ export function useBaseMap(places: Position[], { closest, scrollable = false }: 
     if (!view) return
     tiltedByHand.current = false
     const to = Math.max(view.getZoom(), zoom)
-    view.flyTo({ center: [place.lon, place.lat], zoom: to, pitch: tilted.current ? tiltAt(to) : 0, duration: 900 })
+    const { top, bottom } = covered(view.getContainer())
+    view.flyTo({ center: [place.lon, place.lat], zoom: to, pitch: tilted.current ? tiltAt(to) : 0, offset: [0, (top - bottom) / 2], duration: 900 })
+  }, [view])
+
+  const reveal = useCallback((place: Position) => {
+    if (!view) return
+    const { top, bottom } = covered(view.getContainer())
+    const { y } = view.project([place.lon, place.lat])
+    const [first, last] = [top + EDGE, view.getContainer().clientHeight - bottom - EDGE]
+    const past = y > last ? y - last : Math.min(0, y - first)
+    if (past) view.panBy([0, past], { duration: 300 })
   }, [view])
 
   return {
-    box, view, theme, fit, flyTo, retry,
+    box, view, theme, fit, flyTo, reveal, retry,
     streets: Boolean(view) && state === 'streets',
     unavailable: Boolean(view) && state === 'unavailable',
     message: state === 'failed' ? 'The map could not start here.' : view ? undefined : 'Opening the map…',
@@ -228,5 +259,5 @@ export function draw(view: MapView, id: string, data: FeatureCollection, layers:
     return
   }
   view.addSource(id, { type: 'geojson', data })
-  layers.forEach((layer, i) => view.addLayer({ ...layer, id: `${id}-${i}`, source: id } as LayerSpecification))
+  layers.forEach((layer, i) => view.addLayer({ ...layer, id: `${id}-${i}`, source: id } as LayerSpecification, view.getLayer(BEND) && BEND))
 }

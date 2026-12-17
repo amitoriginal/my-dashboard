@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { addDays, formatClock, formatDay } from '../data/dates'
 import { nameSpot } from '../data/db'
 import type { DayKey } from '../data/types'
@@ -8,6 +8,7 @@ import { Calendar } from '../ui/Calendar'
 import { formatCount, formatDuration } from '../ui/format'
 import { NameForm } from '../ui/NameForm'
 import { Chevron } from '../ui/parts'
+import { Stage } from '../ui/Stage'
 
 const DayMap = lazy(() => import('../map/DayMap'))
 
@@ -75,7 +76,7 @@ function Row({ entry, later, onChoose, naming, onName, canName }: {
   )
 }
 
-export function Day({ model, day, onDay }: { model: Model; day: DayKey; onDay: (day: DayKey) => void }) {
+export function Day({ model, day, onDay, notes }: { model: Model; day: DayKey; onDay: (day: DayKey) => void; notes?: ReactNode }) {
   const { data, spots, spotOf, daysWithData } = model
   const story = useMemo(() => tellDay(data, day, spots, spotOf), [data, day, spots, spotOf])
   const [minute, setMinute] = useState(DAY_MINUTES)
@@ -125,42 +126,45 @@ export function Day({ model, day, onDay }: { model: Model; day: DayKey; onDay: (
   const stopNow = story.stops.findLast(s => s.from <= minute)
   const hasAnything = story.entries.length > 0 || story.record || story.screenSeconds !== undefined || story.allDay.length > 0
 
+  const map = story.route.length > 0 && (
+    <Suspense fallback={<div className="map"><p className="map-message">Opening the map…</p></div>}>
+      <DayMap story={story} minute={minute} focus={focus} />
+    </Suspense>
+  )
+  const dates = (
+    <>
+      <div className="day-picker glass">
+        <button onClick={() => before && onDay(before)} disabled={!before} aria-label="Earlier day"><Chevron to="left" /></button>
+        <button ref={title} className="day-title" onClick={() => setChoosing(c => !c)} aria-expanded={choosing}>
+          <span>{formatDay(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
+          <Chevron />
+        </button>
+        <button onClick={() => after && onDay(after)} disabled={!after} aria-label="Later day"><Chevron to="right" /></button>
+      </div>
+      {choosing && <Calendar day={day} days={daysWithData} withMap={withMap} onPick={d => { closeCalendar(true); onDay(d) }} onClose={closeCalendar} />}
+    </>
+  )
+
   return (
     <>
-      <div className="day-top">
-        <div className="day-picker glass">
-          <button onClick={() => before && onDay(before)} disabled={!before} aria-label="Earlier day"><Chevron to="left" /></button>
-          <button ref={title} className="day-title" onClick={() => setChoosing(c => !c)} aria-expanded={choosing}>
-            <span>{formatDay(day, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</span>
-            <Chevron />
-          </button>
-          <button onClick={() => after && onDay(after)} disabled={!after} aria-label="Later day"><Chevron to="right" /></button>
-        </div>
-        {choosing && <Calendar day={day} days={daysWithData} withMap={withMap} onPick={d => { closeCalendar(true); onDay(d) }} onClose={closeCalendar} />}
-      </div>
+      <Stage map={map || undefined} top={dates}>
+        {!map && <p className="small">{hasAnything ? 'No places were saved on this day, so there is no map.' : 'Nothing was saved on this day.'}</p>}
+        {story.entries.length > 0 && (
+          <div className="scrub">
+            <button onClick={play} aria-label={running ? 'Pause' : 'Play the day'}>
+              <svg width="20" height="20" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d={running ? 'M4 3h3.500v12H4zM10.500 3H14v12h-3.500z' : 'M5 2.800v12.400L15 9z'} /></svg>
+            </button>
+            <input type="range" min={0} max={DAY_MINUTES} step={5} value={minute} onChange={e => { setPlaying(false); setMinute(Number(e.target.value)) }} aria-label="Time of day" aria-valuetext={minute < DAY_MINUTES ? formatClock(minute) : 'Whole day'} />
+            <output>{minute < DAY_MINUTES ? formatClock(minute) : 'Whole day'}</output>
+          </div>
+        )}
+        {hasAnything && <Lanes story={story} minute={minute} />}
+        {minute < DAY_MINUTES && <p className="card-note">{stopNow && saved ? `Last saved place: ${stopNow.spot.name}, at ${formatClock(saved.minute)}` : here ? `Last photo at ${formatClock(here.minute)}` : 'No place saved yet at this time'}</p>}
+      </Stage>
+      {notes}
 
-      {!hasAnything ? <section className="card"><p className="small">Nothing was saved on this day.</p></section> : (
+      {hasAnything && (
         <>
-          <section className="card">
-            {story.route.length > 0 ? (
-              <Suspense fallback={<div className="map"><p className="map-message">Opening the map…</p></div>}>
-                <DayMap story={story} minute={minute} focus={focus} />
-              </Suspense>
-            ) : <p className="small">No places were saved on this day, so there is no map.</p>}
-
-            {story.entries.length > 0 && (
-              <div className="scrub">
-                <button className="button" onClick={play} aria-label={running ? 'Pause' : 'Play the day'}>
-                  <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d={running ? 'M4 3h3.500v12H4zM10.500 3H14v12h-3.500z' : 'M5 2.800v12.400L15 9z'} /></svg>
-                </button>
-                <input type="range" min={0} max={DAY_MINUTES} step={5} value={minute} onChange={e => { setPlaying(false); setMinute(Number(e.target.value)) }} aria-label="Time of day" aria-valuetext={minute < DAY_MINUTES ? formatClock(minute) : 'Whole day'} />
-                <output>{minute < DAY_MINUTES ? formatClock(minute) : 'Whole day'}</output>
-              </div>
-            )}
-            <Lanes story={story} minute={minute} />
-            {minute < DAY_MINUTES && <p className="card-note">{stopNow && saved ? `Last saved place: ${stopNow.spot.name}, at ${formatClock(saved.minute)}` : here ? `Last photo at ${formatClock(here.minute)}` : 'No place saved yet at this time'}</p>}
-          </section>
-
           <Facts story={story} />
 
           {story.entries.length > 0 && (

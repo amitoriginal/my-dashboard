@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { formatDay } from '../data/dates'
 import { nameArea, nameSpot } from '../data/db'
 import type { DayKey } from '../data/types'
@@ -8,6 +8,7 @@ import { mapBubbles, type Bubble, type Layer } from '../stats/mapData'
 import { LensRow } from '../ui/LensRow'
 import { NameForm } from '../ui/NameForm'
 import { Card } from '../ui/parts'
+import { Stage } from '../ui/Stage'
 
 const DataMap = lazy(() => import('../map/DataMap'))
 const MOST_CIRCLES = 40
@@ -22,7 +23,7 @@ const LAYERS: Record<Layer, { name: string; title: string; color: string; note: 
 
 const dayCount = (b: Bubble) => `${b.days} ${b.days === 1 ? 'day' : 'days'}`
 
-export function MapScreen({ model, onDay }: { model: Model; onDay: (day: DayKey) => void }) {
+export function MapScreen({ model, onDay, notes }: { model: Model; onDay: (day: DayKey) => void; notes?: ReactNode }) {
   const [layer, setLayer] = useState<Layer>('time')
   const [seen, setSeen] = useState<MapWindow>()
   const [pick, setPick] = useState<Pick<Bubble, 'id' | 'kind'>>()
@@ -45,14 +46,16 @@ export function MapScreen({ model, onDay }: { model: Model; onDay: (day: DayKey)
 
   return (
     <>
-      <LensRow className="range layers" label="Show on the map" value={layer} onChange={setLayer} items={(Object.keys(LAYERS) as Layer[]).map(key => ({ key, content: <><i style={{ background: LAYERS[key].color }} />{LAYERS[key].name}</> }))} />
-
-      <section className="card">
-        <Suspense fallback={<div className="map tall"><p className="map-message">Opening the map…</p></div>}>
-          <DataMap bubbles={bubbles} areas={areas} color={about.color} chosen={chosen?.id} focus={focus} onChoose={choose} onMove={setSeen} />
-        </Suspense>
+      <Stage
+        map={(
+          <Suspense fallback={<div className="map"><p className="map-message">Opening the map…</p></div>}>
+            <DataMap bubbles={bubbles} areas={areas} color={about.color} chosen={chosen?.id} focus={focus} onChoose={choose} onMove={setSeen} />
+          </Suspense>
+        )}
+        top={<LensRow className="range layers glass" label="Show on the map" value={layer} onChange={setLayer} items={(Object.keys(LAYERS) as Layer[]).map(key => ({ key, content: <><i style={{ background: LAYERS[key].color }} />{LAYERS[key].name}</> }))} />}
+      >
         {chosen ? (
-          <div className="place-card">
+          <div>
             <div className="split">
               <div>
                 <h2>{chosen.name}</h2>
@@ -64,9 +67,10 @@ export function MapScreen({ model, onDay }: { model: Model; onDay: (day: DayKey)
             <button className="button wide" onClick={() => onDay(chosen.lastDay)}>Replay {formatDay(chosen.lastDay, { day: 'numeric', month: 'long', year: 'numeric' })}</button>
           </div>
         ) : (
-          <p className="card-note">{bubbles.length ? `${close || layer === 'steps' ? 'Tap a circle for details.' : 'Tap a circle for details, or zoom in on a city for single places.'}` : all.length ? 'Nothing here. Move the map or zoom out.' : about.empty}</p>
+          <p className="small">{bubbles.length ? `${close || layer === 'steps' ? 'Tap a circle for details.' : 'Tap a circle for details, or zoom in on a city for single places.'}` : all.length ? 'Nothing here. Move the map or zoom out.' : about.empty}</p>
         )}
-      </section>
+      </Stage>
+      {notes}
 
       {bubbles.length > 0 && (
         <Card title={about.title} note={about.note}>

@@ -26,11 +26,12 @@ interface DataMapProps {
 /** Circles whose area shows the value, so twice the value looks twice as large. */
 export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose, onMove }: DataMapProps) {
   const base = useBaseMap(areas, { closest: CLOSEST })
-  const { view, streets, fit, flyTo } = base
+  const { view, streets, fit, flyTo, reveal } = base
   const moved = useRef(onMove)
   const choose = useRef(onChoose)
   const fitted = useRef<string>(undefined)
   const visited = useRef<Position>(undefined)
+  const revealed = useRef<string>(undefined)
   useEffect(() => {
     moved.current = onMove
     choose.current = onChoose
@@ -92,11 +93,19 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose
   }, [view, streets, bubbles, color, chosen])
 
   useEffect(() => {
+    // The panel grows with the details of a place, and must not cover the circle they belong to.
+    const place = bubbles.find(b => b.id === chosen)
+    if (!view || !place || revealed.current === chosen) return
+    revealed.current = chosen
+    reveal(place)
+  }, [view, bubbles, chosen, reveal])
+
+  useEffect(() => {
     // Once for each tap, and not again when the map is replaced.
     if (!view || !focus || visited.current === focus) return
     visited.current = focus
     flyTo(focus, CLOSEST)
   }, [view, focus, flyTo])
 
-  return <MapFrame base={base} tall />
+  return <MapFrame base={base} />
 }

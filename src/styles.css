@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --page: #f3f3f7;
+  --page: #f2f2f7;
   --surface: #ffffff;
   --ink: #191919;
   --ink-2: #666666;
@@ -8,28 +8,32 @@
   --axis: #c2c2c2;
   --ring: rgba(11, 11, 11, 0.07);
   --wash: rgba(11, 11, 11, 0.05);
+  /* What is chosen, and the main button, as on an iPhone. Readable as small text in both modes. */
+  --tint: #0071e3;
+  --tint-on-glass: #0062c4;
+  --main: #006cdb;
   /*
-   * Glass. The light comes from below, as in a drop of water: the upper inside edge is in shade, the lower one glows, and
-   * two thin reflections run along the inside. The rim picks up a little color, as if it bent its surroundings.
+   * Glass, measured from the pictures in Apple's design guidelines: a frosted pane, a hairline around it, a thin line of
+   * light just inside, and a little shade. Nothing else is drawn on it. More shine and color looked like plastic.
    */
-  --glass: rgba(255, 255, 255, 0.57);
-  --glass-clear: rgba(255, 255, 255, 0.38);
-  --glass-panel: rgba(255, 255, 255, 0.86);
-  --glass-fill: transparent;
-  --glass-shade: linear-gradient(180deg, rgba(86, 98, 150, 0.2), rgba(120, 130, 170, 0.06) 48%, rgba(255, 255, 255, 0.3));
-  --glass-line: rgba(255, 255, 255, 0.95);
-  --glass-rim: conic-gradient(from 300deg, rgba(88, 140, 240, 0.34), rgba(140, 120, 240, 0.2) 14%, rgba(120, 124, 160, 0.06) 27%, rgba(250, 150, 110, 0.24) 42%, rgba(255, 255, 255, 0.7) 56%, rgba(80, 200, 180, 0.24) 72%, rgba(88, 140, 240, 0.34));
-  --glass-edge: inset 0 2.5px 4px -1px rgba(50, 58, 110, 0.36), inset 0 -3px 4px -1.5px #ffffff, inset 0 0 0 0.75px rgba(50, 58, 110, 0.17);
-  --glass-lift: 0 1.5px 1px rgba(255, 255, 255, 0.95), 0 8px 18px rgba(40, 46, 100, 0.17), 0 1px 3px rgba(40, 46, 90, 0.12);
-  --glass-dim: 1;
-  --smoke: linear-gradient(180deg, rgba(12, 13, 24, 0.84), rgba(26, 29, 48, 0.78) 50%, rgba(58, 64, 104, 0.76));
-  --smoke-line: rgba(255, 255, 255, 0.5);
-  --smoke-edge: inset 0 2.5px 4px -1px rgba(0, 0, 0, 0.6), inset 0 -3px 4px -1.5px rgba(255, 255, 255, 0.6), inset 0 0 0 0.75px rgba(0, 0, 0, 0.4);
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-clear: rgba(255, 255, 255, 0.4);
+  --glass-panel: rgba(255, 255, 255, 0.76);
+  --glass-on-card: rgba(255, 255, 255, 0.9);
+  --glass-shade: linear-gradient(rgba(0, 0, 0, 0.012), rgba(0, 0, 0, 0.042) 18%, rgba(0, 0, 0, 0.034) 52%, rgba(255, 255, 255, 0.3));
+  --glass-line: 0 0 0 0.5px rgba(0, 0, 0, 0.15);
+  --glass-light: inset 0 0.75px 0.5px rgba(255, 255, 255, 0.95), inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.95), inset 0 0 0 0.5px rgba(255, 255, 255, 0.6);
+  --glass-lift: 0 10px 30px rgba(20, 24, 40, 0.1), 0 2px 8px rgba(20, 24, 40, 0.05);
+  --glass-blur: blur(14px) saturate(1.8);
+  --glass-blur-clear: blur(2.5px) saturate(1.5);
   --ink-2-on-glass: #4f4f55;
-  --spring: linear(0, 0.062, 0.206, 0.383, 0.56, 0.717, 0.844, 0.938, 1.002, 1.04, 1.059, 1.063, 1.059, 1.049, 1.038, 1.027, 1.017, 1.009, 1.003, 1, 0.997, 0.996, 0.996, 0.996, 1);
-  --lens: rgba(60, 70, 120, 0.1);
+  /* The chosen item in a row of choices, and the row behind it. */
+  --pill: #ffffff;
+  --pill-lift: 0 2px 10px rgba(20, 24, 40, 0.1), 0 0 1px rgba(20, 24, 40, 0.12);
+  --pill-rim: inset 0 0 7px rgba(20, 30, 70, 0.2), inset 0 0 1px rgba(20, 30, 70, 0.25);
+  --track: rgba(118, 118, 128, 0.13);
+  --calm: cubic-bezier(0.25, 0.8, 0.25, 1);
   --round: 26px;
-  --chosen: #ffffff;
   /* One color per kind of data, the same on every screen. Each has 3:1 contrast with the cards and tracks behind it. */
   --steps: #257de0;
   --steps-soft: #9dc8f7;
@@ -63,21 +67,23 @@
     --axis: #474747;
     --ring: rgba(255, 255, 255, 0.08);
     --wash: rgba(255, 255, 255, 0.08);
-    --glass: rgba(30, 31, 40, 0.6);
-    --glass-clear: rgba(26, 27, 36, 0.56);
-    --glass-panel: rgba(30, 30, 35, 0.9);
-    --glass-shade: linear-gradient(180deg, rgba(120, 126, 160, 0.26), rgba(60, 64, 82, 0.16) 50%, rgba(110, 116, 148, 0.24));
-    --glass-line: rgba(255, 255, 255, 0.3);
-    --glass-rim: conic-gradient(from 300deg, rgba(90, 150, 255, 0.4), rgba(140, 110, 255, 0.28) 14%, transparent 27%, rgba(255, 150, 110, 0.3) 42%, rgba(255, 255, 255, 0.34) 56%, rgba(80, 210, 190, 0.3) 72%, rgba(90, 150, 255, 0.4));
-    --glass-edge: inset 0 1.5px 1.5px -0.5px rgba(255, 255, 255, 0.5), inset 0 -1.5px 1.5px -0.5px rgba(255, 255, 255, 0.34), inset 0 0 0 0.75px rgba(255, 255, 255, 0.14);
-    --glass-lift: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(0, 0, 0, 0.6);
-    --glass-dim: 0.62;
-    --smoke: linear-gradient(180deg, rgba(196, 200, 220, 0.92), rgba(238, 240, 248, 0.92) 55%, rgba(255, 255, 255, 0.95));
-    --smoke-line: #ffffff;
-    --smoke-edge: inset 0 3px 5px -1px rgba(40, 46, 90, 0.42), inset 0 -3px 5px -2px #ffffff, inset 0 0 0 0.75px rgba(255, 255, 255, 0.5);
+    --tint: #4ba3ff;
+    --tint-on-glass: #84c2ff;
+    --glass: rgba(46, 46, 49, 0.6);
+    --glass-clear: rgba(28, 28, 31, 0.56);
+    --glass-panel: rgba(34, 34, 37, 0.8);
+    --glass-on-card: rgba(255, 255, 255, 0.09);
+    --glass-shade: linear-gradient(rgba(255, 255, 255, 0.045), transparent 26% 74%, rgba(255, 255, 255, 0.04));
+    --glass-line: 0 0 0 0.5px rgba(255, 255, 255, 0.15);
+    --glass-light: inset 0 0.5px 0.5px rgba(255, 255, 255, 0.2), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.14);
+    --glass-lift: 0 8px 24px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.22);
+    --glass-blur: blur(14px) saturate(1.7) brightness(0.72);
+    --glass-blur-clear: blur(2.5px) saturate(1.4) brightness(0.72);
     --ink-2-on-glass: #c9c9d0;
-    --lens: rgba(255, 255, 255, 0.12);
-    --chosen: #444444;
+    --pill: #323235;
+    --pill-lift: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 2px 10px rgba(0, 0, 0, 0.3);
+    --pill-rim: inset 0 0 8px rgba(255, 255, 255, 0.22), inset 0 0 1px rgba(255, 255, 255, 0.5);
+    --track: rgba(118, 118, 128, 0.24);
     --steps: #338ced;
     --steps-soft: #1757ac;
     --steps-line: #c7e0ff;
@@ -124,16 +130,28 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * Soft color behind the title and behind the tab bar, so the glass there has something to show. It starts with the plain
+ * color of the page, because the iPhone's status bar above it has exactly that color.
+ */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(60% 26% at 8% 22%, color-mix(in srgb, var(--steps) 15%, transparent), transparent),
-    radial-gradient(60% 28% at 100% 46%, color-mix(in srgb, var(--places) 13%, transparent), transparent),
-    radial-gradient(64% 26% at 16% 98%, color-mix(in srgb, var(--screen) 15%, transparent), transparent),
-    radial-gradient(60% 24% at 92% 100%, color-mix(in srgb, var(--events) 17%, transparent), transparent);
+    linear-gradient(var(--page), transparent 76px),
+    radial-gradient(76% 34% at 4% 0%, color-mix(in srgb, var(--steps) 30%, transparent), transparent),
+    radial-gradient(70% 32% at 100% 4%, color-mix(in srgb, var(--places) 24%, transparent), transparent),
+    radial-gradient(80% 30% at 12% 100%, color-mix(in srgb, var(--screen) 20%, transparent), transparent),
+    radial-gradient(72% 32% at 96% 100%, color-mix(in srgb, var(--events) 26%, transparent), transparent);
+}
+
+/* A computer's scrollbar counts as part of the screen's width, so the map would reach a little too far there. */
+@media (hover: hover) and (pointer: fine) {
+  body {
+    overflow-x: clip;
+  }
 }
 
 button,
@@ -184,6 +202,11 @@ dd {
   container: app / inline-size;
 }
 
+:root {
+  /* As high as a button, so the title stands at the same height on screens that have none. */
+  --head: max(44px, 2.25rem);
+}
+
 .head {
   position: sticky;
   top: calc(env(safe-area-inset-top) + 8px);
@@ -193,12 +216,16 @@ dd {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  /* As high as a button, so the title stands at the same height on screens that have none. */
-  min-height: 44px;
+  min-height: var(--head);
   margin-bottom: 14px;
 }
 
-.head h1 {
+.head-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  min-width: 0;
   transform-origin: left center;
 }
 
@@ -213,30 +240,32 @@ dd {
   padding: 0;
 }
 
-/* Where content slides under the bars, it blurs and fades into the page. */
+/* Where content slides under the glass it softens, but its color still comes through. */
 .edge {
   position: fixed;
   inset: 0 0 auto;
   z-index: 5;
-  height: calc(env(safe-area-inset-top) + 86px);
-  background: linear-gradient(color-mix(in srgb, var(--page) 88%, transparent) 30%, transparent);
+  height: calc(env(safe-area-inset-top) + 84px);
+  background: linear-gradient(color-mix(in srgb, var(--page) 86%, transparent) 24%, transparent);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  -webkit-mask-image: linear-gradient(#000 42%, transparent);
-  mask-image: linear-gradient(#000 42%, transparent);
+  -webkit-mask-image: linear-gradient(#000 46%, transparent);
+  mask-image: linear-gradient(#000 46%, transparent);
   pointer-events: none;
 }
 
 .edge.bottom {
   inset: auto 0 0;
-  height: calc(env(safe-area-inset-bottom) + 78px);
-  background: linear-gradient(transparent, color-mix(in srgb, var(--page) 70%, transparent) 45%, color-mix(in srgb, var(--page) 94%, transparent));
-  -webkit-mask-image: linear-gradient(transparent, #000 50%);
-  mask-image: linear-gradient(transparent, #000 50%);
+  height: calc(env(safe-area-inset-bottom) + 64px);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--page) 62%, transparent));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 @supports (animation-timeline: scroll()) {
-  .head h1 {
+  .head-title {
     animation: shrink linear both;
     animation-timeline: scroll(root);
     animation-range: 0 72px;
@@ -332,17 +361,15 @@ h3 {
 }
 
 /*
- * Two layers behind the content: the body with its shade and reflections, and a ring for the rim. Everything that can be
- * pressed has them. `.glass` also floats, so it frosts what is behind it. Safari cannot bend that, which is why the rim
- * and the light have to make it look thick.
+ * A layer behind the content: the pane with its light and its hairline. `.glass` floats, so it also frosts what is behind
+ * it. Buttons on a card have nothing behind them, so they go without.
  */
 .glass,
 .button,
-.text-button,
-.select,
-.lens {
+.text-button {
   position: relative;
   isolation: isolate;
+  border: 0;
   border-radius: 999px;
   background: none;
 }
@@ -353,104 +380,78 @@ h3 {
 }
 
 .glass::before,
-.glass::after,
 .button::before,
-.button::after,
-.text-button::before,
-.text-button::after,
-.select::before,
-.select::after,
-.lens::before,
-.lens::after {
+.text-button::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
+  background: var(--glass-shade) var(--glass-on-card);
+  box-shadow: var(--glass-light), var(--glass-line);
   pointer-events: none;
 }
 
-.glass::before,
-.button::before,
-.text-button::before,
-.select::before,
-.lens::before {
-  background:
-    linear-gradient(90deg, transparent 14%, var(--glass-line) 34% 66%, transparent 86%) 0 4.5px / 100% 1px no-repeat,
-    linear-gradient(90deg, transparent 12%, var(--glass-line) 32% 68%, transparent 88%) 0 calc(100% - 4.5px) / 100% 1px no-repeat,
-    var(--glass-shade),
-    linear-gradient(var(--glass-fill), var(--glass-fill));
-  box-shadow: var(--glass-edge);
-}
-
 .glass::before {
-  --glass-fill: var(--glass);
-  -webkit-backdrop-filter: blur(11px) saturate(1.9) brightness(var(--glass-dim));
-  backdrop-filter: blur(11px) saturate(1.9) brightness(var(--glass-dim));
+  background-color: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
-/* The rim fades inward: full in the border, weaker in the padding, and nothing in the middle. */
-.glass::after,
-.button::after,
-.text-button::after,
-.select::after,
-.lens::after {
-  padding: 4px;
-  border: 2.5px solid transparent;
-  background: var(--glass-rim) border-box;
-  mask:
-    linear-gradient(#000, #000) border-box subtract,
-    linear-gradient(rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.62)) padding-box add,
-    linear-gradient(#000, #000) content-box;
-}
-
-/* Over the map the glass can be clearer, because a map has no small text of ours behind it. */
-.map-buttons .glass {
+/* Over a map the glass can be clearer, so streets shine through. */
+.stage {
   --glass: var(--glass-clear);
+  --glass-blur: var(--glass-blur-clear);
 }
 
 /* More text stands on a panel than on a button, so it is denser and its small text is stronger. */
 .glass.panel {
-  --glass: var(--glass-panel);
   --ink-2: var(--ink-2-on-glass);
+  --tint: var(--tint-on-glass);
   border-radius: var(--round);
 }
 
-/* Set here and not on the panel, or its buttons would lose their shade too. */
+/* Set here and not on the panel, or its buttons would change too. */
 .glass.panel::before {
-  --glass-shade: none;
-  -webkit-backdrop-filter: blur(22px) saturate(1.8);
-  backdrop-filter: blur(22px) saturate(1.8);
+  background: var(--glass-panel);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  backdrop-filter: blur(18px) saturate(1.8);
 }
 
-/* The one button that matters most on a screen is smoky glass. */
-.button.main,
-.calendar-grid button[aria-pressed='true'] {
-  --glass-shade: var(--smoke);
-  --glass-line: var(--smoke-line);
-  --glass-edge: var(--smoke-edge);
-  --glass: transparent;
-  color: var(--page);
+/* The panel on the map stays a little clearer, so the streets below it still show and bend at its rim. */
+.stage-panel.glass::before {
+  -webkit-backdrop-filter: blur(7px) saturate(1.7);
+  backdrop-filter: blur(7px) saturate(1.7);
 }
 
-/* Glass swells under a finger and springs back. */
+/* The one button that matters most on a screen is tinted. */
+.button.main {
+  color: #ffffff;
+}
+
+.button.main::before {
+  background: linear-gradient(rgba(255, 255, 255, 0.16), transparent 34%) var(--main);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.42);
+}
+
+/* Glass grows a little under a finger. */
 button,
 .select {
-  transition: scale 0.45s var(--spring);
+  transition: scale 0.28s var(--calm);
 }
 
 .button:active,
 .text-button:active,
 .map-buttons button:active,
 .select:active {
-  scale: 1.07;
-  transition-duration: 0.12s;
+  scale: 1.05;
+  transition-duration: 0.1s;
 }
 
-/* A wide one swells by the same few pixels, not by the same share. */
+/* A wide one grows by the same few pixels, not by the same share. */
 .stack .button:active,
 .button.wide:active {
-  scale: 1.02;
+  scale: 1.015;
 }
 
 /* For Increase Contrast on the iPhone, and for the switch on the Data screen. */
@@ -459,14 +460,11 @@ button,
     --glass: var(--surface);
     --glass-clear: var(--surface);
     --glass-panel: var(--surface);
-    --glass-fill: var(--wash);
+    --glass-on-card: var(--surface);
     --glass-shade: none;
-    --glass-line: transparent;
-    --glass-rim: none;
-    --glass-edge: inset 0 0 0 1px var(--ink-2);
-    --smoke: linear-gradient(var(--ink), var(--ink));
-    --smoke-line: transparent;
-    --smoke-edge: none;
+    --glass-light: 0 0 transparent;
+    --glass-line: 0 0 0 1px var(--ink-2);
+    --pill-lift: inset 0 0 0 2px var(--ink);
   }
 }
 
@@ -474,14 +472,12 @@ button,
   --glass: var(--surface);
   --glass-clear: var(--surface);
   --glass-panel: var(--surface);
-  --glass-fill: var(--wash);
+  --glass-on-card: var(--wash);
   --glass-shade: none;
-  --glass-line: transparent;
-  --glass-rim: none;
-  --glass-edge: inset 0 0 0 0.5px var(--axis);
-  --smoke: linear-gradient(var(--ink), var(--ink));
-  --smoke-line: transparent;
-  --smoke-edge: none;
+  --glass-light: 0 0 transparent;
+  --glass-line: 0 0 0 0.5px var(--axis);
+  /* The bar behind it can have the same color, so the chosen item needs an outline. */
+  --pill-lift: inset 0 0 0 1.5px var(--ink-2);
 }
 
 .solid .glass::before,
@@ -507,24 +503,45 @@ button,
   user-select: none;
 }
 
-.lens-row button {
-  position: relative;
-}
-
-.lens-row .lens {
+.lens {
   position: absolute;
   top: 0;
   left: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--pill);
+  box-shadow: var(--pill-lift);
+  transform-origin: 0 0;
   pointer-events: none;
+  will-change: transform;
 }
 
-.lens-row[data-ready] .lens {
-  transition: transform 0.5s var(--spring), width 0.5s var(--spring), height 0.5s var(--spring), scale 0.3s var(--spring);
+.lens-copy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
-.lens-row[data-dragging] .lens {
-  scale: 1.06 1.14;
-  transition: transform 0.08s linear, scale 0.25s var(--spring);
+/* At rest the lens is a plain shape. Only while it moves it looks as thick as a drop, with soft shade along its rim. */
+.lens::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--pill-rim);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.lens-row[data-dragging] .lens::after {
+  opacity: 1;
+}
+
+.lens-copy > span {
+  position: absolute;
 }
 
 /* Buttons */
@@ -532,7 +549,6 @@ button,
 .button {
   min-height: 44px;
   padding: 0 20px;
-  border: 0;
   font-weight: 600;
   font-size: 0.94rem;
 }
@@ -551,19 +567,12 @@ button,
   min-height: 44px;
   margin-block: -7px;
   padding: 0 14px;
-  border: 0;
   font-size: 0.8rem;
   font-weight: 600;
 }
 
-.text-button::before,
-.text-button::after {
+.text-button::before {
   inset: 6px 0;
-}
-
-.text-button::after {
-  padding: 3px;
-  border-width: 2px;
 }
 
 /* Cards */
@@ -616,7 +625,7 @@ button,
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 12px;
-  margin-top: 14px;
+  margin: 14px 0;
   padding: 14px 18px;
   border-radius: var(--round);
   background: var(--surface);
@@ -628,10 +637,6 @@ button,
   flex: 1 1 11rem;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.notice.spaced {
-  margin-bottom: 12px;
 }
 
 .notice p + p {
@@ -648,16 +653,29 @@ button,
   font-weight: 600;
 }
 
-/* Period picker */
+/* Rows of choices */
 
 .range {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
   padding: 3px;
-  border: 0;
   border-radius: 999px;
-  background: var(--wash);
+}
+
+.range:not(.glass) {
+  background: var(--track);
+}
+
+.range button,
+.range .lens-copy > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .range button {
@@ -668,17 +686,10 @@ button,
   border: 0;
   border-radius: 999px;
   background: none;
-  font-size: 0.82rem;
-  font-weight: 500;
 }
 
-.range button[aria-pressed='true'] {
+.range .lens-copy > span {
   font-weight: 600;
-}
-
-.range .lens {
-  --glass-fill: var(--chosen);
-  box-shadow: var(--glass-lift);
 }
 
 /* With very large text the choices take two lines. */
@@ -785,7 +796,7 @@ button,
   background: var(--glass-panel);
   -webkit-backdrop-filter: blur(12px) saturate(1.8);
   backdrop-filter: blur(12px) saturate(1.8);
-  box-shadow: var(--glass-lift), var(--glass-edge);
+  box-shadow: var(--glass-lift), 0 0 0 0.5px var(--ring);
   color: var(--ink);
   font: 0.77rem/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
@@ -1090,16 +1101,94 @@ td:first-child {
 .map {
   position: relative;
   height: 360px;
-  margin: -18px -18px 0;
-  border-radius: var(--round) var(--round) 0 0;
   overflow: hidden;
-  background: var(--water);
+}
+
+/*
+ * A map over the full width, from behind the title down to behind the panel. The title stands on top of it, so this
+ * starts as far up as the title is high.
+ */
+.stage {
+  --above: calc(env(safe-area-inset-top) + 14px + var(--head) + 14px);
+  /* From the edge of the screen to the column with everything else in it. */
+  --side: max(16px, calc(50vw - 324px));
+  --round-button: max(48px, 2.4rem);
+  position: relative;
+  display: grid;
+  /* However large the text is, a part of the map stays free. */
+  grid-template-rows: auto minmax(200px, 1fr) auto;
+  min-height: max(480px, min(78svh, 740px));
+  margin: calc(-1 * var(--above)) calc(-1 * var(--side)) 14px;
+  padding: var(--above) var(--side) 14px;
+}
+
+.stage > .map {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+
+/* The message that there is no connection needs room of its own, and more of it with larger text. */
+.stage:has(.map-notice) {
+  grid-template-rows: auto minmax(20rem, 1fr) auto;
+}
+
+/* Only the controls themselves take touches. Beside them, they reach the map and its button. */
+.stage-top {
+  position: relative;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.stage-top > * {
+  pointer-events: auto;
+}
+
+/* The button for 2D and 3D stands beside the controls, so the whole map below them stays free. */
+.with-streets .stage:not(.plain, :has(.map-notice)) .stage-top > :first-child {
+  margin-right: calc(var(--round-button) + 8px);
+}
+
+.stage-panel.glass {
+  z-index: 3;
+  grid-row: 3;
+  padding: 14px 18px;
+}
+
+/* A day without a map. */
+.stage.plain {
+  display: block;
+  min-height: 0;
+  margin: 0 0 14px;
+  padding: 0;
 }
 
 /* Sized directly, because the map library's own styles reset the position of this element. */
 .map-canvas {
   width: 100%;
   height: 100%;
+}
+
+/* The map fades into the page at both ends, so the title stays readable and no edge cuts through the screen. */
+.stage .map-canvas {
+  --fade: linear-gradient(transparent, rgba(0, 0, 0, 0.08) calc(var(--above) - 30px), #000 calc(var(--above) + 40px) calc(100% - 64px), transparent);
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+}
+
+.stage .maplibregl-ctrl-bottom-left,
+.stage .maplibregl-ctrl-bottom-right {
+  bottom: calc(var(--panel, 0px) + 12px);
+}
+
+/* Messages float over the corner with the scale. */
+.map:has(> .panel) .maplibregl-ctrl-bottom-left {
+  visibility: hidden;
+}
+
+/* While the credits are unfolded, the scale makes room for them. */
+.stage .map-canvas:has(.maplibregl-compact-show) .maplibregl-ctrl-bottom-left {
+  translate: 0 -34px;
 }
 
 /* Keeps circles and markers below the buttons, the credits and the question. */
@@ -1116,10 +1205,6 @@ td:first-child {
   text-align: center;
   font-size: 0.86rem;
   color: var(--ink-2);
-}
-
-.map.tall {
-  height: 430px;
 }
 
 .maplibregl-ctrl-scale {
@@ -1145,7 +1230,7 @@ td:first-child {
 
 /* The library darkens the whole map to say that two fingers move it. A small note does not get in the way. */
 .map .maplibregl-cooperative-gesture-screen {
-  inset: auto 12px 42px;
+  inset: auto 12px calc(var(--panel, 0px) + 58px);
   padding: 0;
   background: none;
   color: var(--ink);
@@ -1161,7 +1246,7 @@ td:first-child {
   background: var(--glass-panel);
   -webkit-backdrop-filter: blur(12px) saturate(1.8);
   backdrop-filter: blur(12px) saturate(1.8);
-  box-shadow: var(--glass-lift), var(--glass-edge);
+  box-shadow: var(--glass-lift), 0 0 0 0.5px var(--ring);
 }
 
 .map .maplibregl-cooperative-gesture-screen.maplibregl-show {
@@ -1171,8 +1256,8 @@ td:first-child {
 .map-buttons {
   z-index: 3;
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: calc(var(--controls, 0px) + 12px);
+  right: var(--side, 16px);
   display: flex;
   gap: 8px;
 }
@@ -1181,35 +1266,56 @@ td:first-child {
   min-width: 44px;
   min-height: 44px;
   padding: 0 16px;
-  border: 0;
   font-size: 0.84rem;
   font-weight: 650;
 }
 
-.map-question.glass {
-  z-index: 4;
+.map-buttons:has(.round) {
+  top: var(--above);
+}
+
+.map-buttons .round {
+  width: var(--round-button);
+  height: var(--round-button);
+  padding: 0;
+  animation: appear 0.3s;
+}
+
+/* Messages of the map float just above the panel. */
+.map-question.glass,
+.map-notice.glass {
   position: absolute;
-  left: 12px;
-  right: 12px;
+  right: var(--side, 16px);
+  bottom: calc(var(--panel, 0px) + 24px);
+  left: var(--side, 16px);
+  z-index: 4;
+  padding: 18px;
   font-size: 0.84rem;
 }
 
-.map-notice {
+/* The question is answered before anything else, so it may cover the panel. Only its text scrolls, never its buttons. */
+.map-question.glass {
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - var(--controls, 0px) - 26px);
+}
+
+.map-question > p {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.map-notice.glass {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 12px;
-  font-size: 0.84rem;
+  padding: 12px 18px;
 }
 
 .map-notice button {
   flex: none;
-}
-
-.map-question {
-  bottom: 12px;
-  padding: 18px;
 }
 
 .map-question > div {
@@ -1344,25 +1450,10 @@ html:not(.native-switch) .switch input:checked::after {
   white-space: nowrap;
 }
 
-.layers {
-  margin-top: 8px;
-}
-
-.layers button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
 .layers i {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-}
-
-.place-card {
-  padding-top: 14px;
 }
 
 .button.wide {
@@ -1371,11 +1462,6 @@ html:not(.native-switch) .switch input:checked::after {
 }
 
 /* Day */
-
-.day-top {
-  position: relative;
-  z-index: 4;
-}
 
 .day-picker {
   display: grid;
@@ -1397,7 +1483,7 @@ html:not(.native-switch) .switch input:checked::after {
 }
 
 .day-picker button:active {
-  background: var(--lens);
+  background: var(--track);
 }
 
 .day-picker button:disabled {
@@ -1431,13 +1517,13 @@ html:not(.native-switch) .switch input:checked::after {
   right: 0;
   padding: 16px;
   transform-origin: 50% 0;
-  animation: grow 0.42s var(--spring);
+  animation: grow 0.26s var(--calm);
 }
 
 @keyframes grow {
   from {
     opacity: 0;
-    transform: scale(0.82, 0.6);
+    transform: scale(0.92, 0.86);
   }
 }
 
@@ -1492,13 +1578,18 @@ html:not(.native-switch) .switch input:checked::after {
 }
 
 .calendar-grid button.today {
-  box-shadow: inset 0 0 0 1.5px var(--axis);
+  color: var(--tint);
+  font-weight: 650;
 }
 
 .calendar-grid button[aria-pressed='true'] {
-  background: var(--smoke);
-  box-shadow: var(--smoke-edge);
+  background: var(--main);
+  color: #ffffff;
   font-weight: 600;
+}
+
+.calendar-grid button[aria-pressed='true'] i {
+  background: #ffffff;
 }
 
 .calendar-grid i {
@@ -1511,29 +1602,38 @@ html:not(.native-switch) .switch input:checked::after {
   background: var(--places);
 }
 
-.notice:not(.spaced) + .day-top {
-  margin-top: 14px;
-}
-
 .scrub {
   display: grid;
   grid-template-columns: 44px 1fr minmax(4.6rem, auto);
   align-items: center;
   gap: 10px;
+}
+
+.stage.plain .small + .scrub {
   margin-top: 12px;
 }
 
-.scrub .button {
+/* Stands on glass already, so it is plain. Glass on glass looks muddy. */
+.scrub button {
   display: grid;
   place-items: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.scrub button:active {
+  scale: 1.05;
 }
 
 .scrub input {
   width: 100%;
   min-height: 44px;
   margin: 0;
-  accent-color: var(--ink);
+  accent-color: var(--tint);
 }
 
 .scrub output {
@@ -1824,36 +1924,37 @@ html:not(.native-switch) .switch input:checked::after {
 
 .tabs.glass {
   position: fixed;
-  bottom: max(14px, calc(env(safe-area-inset-bottom) - 6px));
+  bottom: max(14px, calc(env(safe-area-inset-bottom) - 8px));
   left: 50%;
   z-index: 7;
   display: flex;
-  width: min(calc(100% - 36px), 440px);
+  width: min(calc(100% - 42px), 420px);
   padding: 4px;
-  border-radius: 36px;
   translate: -50% 0;
 }
 
-.tabs button {
+.tabs button,
+.tabs .lens-copy > span {
   display: grid;
-  flex: 1 1 0;
+  align-content: center;
   justify-items: center;
-  gap: 2px;
+  gap: 1px;
+  font-size: clamp(11px, 0.64rem, 22px);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.tabs button {
+  flex: 1 1 0;
   min-height: 54px;
-  padding: 7px 0 5px;
+  padding: 4px 0;
   border: 0;
   border-radius: 999px;
   background: none;
-  font-size: clamp(11px, 0.66rem, 22px);
-  font-weight: 500;
 }
 
-.tabs button[aria-current='page'] {
-  font-weight: 700;
-}
-
-.tabs .lens {
-  --glass-fill: var(--lens);
+.tabs .lens-copy > span {
+  color: var(--tint);
 }
 
 .plain-row small {

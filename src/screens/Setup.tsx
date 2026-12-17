@@ -192,7 +192,7 @@ export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides
     <>
       <header className="head back">
         <button className="button glass" onClick={onBack} aria-label="Back"><Chevron to="left" /></button>
-        <h1>Save your data</h1>
+        <div className="head-title"><h1>Save your data</h1></div>
       </header>
 
       <section className="card guide">
