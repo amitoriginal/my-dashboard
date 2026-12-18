@@ -140,3 +140,9 @@ needs.
 Everything under one `github.io` account shares a single storage area in the browser. Another page published by the
 same account could read what this app stored. Publish nothing there that you don't trust, or give the app its own
 domain.
+
+## One places file per month
+
+Save places adds to `places-2026-12.txt`, then `places-2027-01.txt` and so on. Each file stays small, a month that is
+over is never written again, and a mistake such as Save File instead of Append can cost one month at most. Files
+starting with `location` are read too, so earlier saves still count.

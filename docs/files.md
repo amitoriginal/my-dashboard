@@ -53,17 +53,20 @@ floors
 - The day of saving counts as unfinished. It stays out of averages until a later save includes it.
 - Health leaves out days without stairs. They count as zero floors if the file has floors at all.
 
-## Places: `location…`
+## Places: `places…`
 
-One place per line: date, latitude, longitude and city. Weather, battery and song can follow in any order.
+One place per line: date, latitude, longitude and city. Weather, battery and song can follow in any order. Other
+fields, such as `charger`, `focus` and `event` from the Save places shortcut, stay in the file but aren't read yet.
 
-```text location.txt
+```text places-2026-12.txt
 2026-12-16T08:00:00 | 52.36639 | 4.90339 | Amsterdam
 2026-12-16T13:00:00 | 52.34026 | 4.87383 | Amsterdam | weather 9°C Light rain | battery 64% | song Blue in Green
 2026-12-16T19:00:00 | 52.36671 | 4.90443
+2026-12-16T22:45:00 | 52.36671 | 4.90443 | Amsterdam | battery 81 | charger Yes | focus Do Not Disturb | event sleep
 ```
 
-- The same file grows with every save.
+- One file per month, such as `places-2026-12.txt`. The shortcut makes the name from the date. Names starting with
+  `location` are read too, as earlier setups made them.
 - A save when leaving and one when arriving make the time of a journey exact. Otherwise it can look longer than it was.
 - Saves within 200 meters of each other count as one place, and within about 30 km as one area.
 

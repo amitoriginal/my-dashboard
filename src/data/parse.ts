@@ -14,7 +14,7 @@ export function fileKind(name: string): FileKind {
   if (n.endsWith('.geojson')) return 'track'
   if (!TEXT_FILE.test(n)) return 'unknown'
   if (n.startsWith('health')) return 'health'
-  if (n.startsWith('location')) return 'location'
+  if (n.startsWith('places') || n.startsWith('location')) return 'location'
   if (n.startsWith('photos')) return 'photos'
   if (n.startsWith('screentime')) return 'screentime'
   if (n.startsWith('calendar')) return 'calendar'

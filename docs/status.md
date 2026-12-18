@@ -1,8 +1,8 @@
 # Where the project stands
 
-Last updated on 17 December 2026. Correct this file whenever something below changes.
+Last updated on 18 December 2026. Correct this file whenever something below changes.
 
-The app is live at https://amitoriginal.github.io/my-dashboard/, published on 16 December 2026.
+The app is live at https://amitoriginal.github.io/my-dashboard/, last published on 18 December 2026.
 
 ## What works, and where it was checked
 
@@ -11,6 +11,7 @@ The app is live at https://amitoriginal.github.io/my-dashboard/, published on 16
 | Touch sizes, double-size text, contrast and automatic accessibility checks | A laptop, with simulated touch |
 | Opening the live app, and loading a folder with the made-up files | An iPhone |
 | The look of the glass design | An iPhone |
+| The update with the Cities view, and opening it | An iPhone |
 | Day, Map, Trends and Data, light and dark | A laptop, at iPhone size |
 | Street map in 2D and 3D, also when it is slow, missing or altered | A laptop |
 | The glass, the gliding highlight and the map that bends below it | A laptop, and Safari's engine on Windows, which draws no blur |
@@ -22,6 +23,9 @@ The app is live at https://amitoriginal.github.io/my-dashboard/, published on 16
 
 - **The five shortcuts,** and loading the files they save to iCloud Drive. Their steps come from Apple's guides and
   other people's reports, and nobody has built them from the app's instructions yet. Expect to correct some of them.
+  Save places was built with Siri from a description instead, and on 18 December it wrote correct lines when run by
+  hand. On the same day the monthly file, the Do Not Disturb trigger and a save without internet worked. Not confirmed
+  yet: the fixed times, the charger, Arrive and Leave, saving while the phone is locked, and Airplane Mode.
 - The app on the Home Screen, including opening it without internet.
 - The street map, and how smoothly 3D and the bending glass on top of it run.
 - Apple's screen reader VoiceOver, and the iPhone's own larger text setting.

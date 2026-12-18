@@ -84,6 +84,14 @@ describe('places', () => {
     ])
   })
 
+  it('reads a line as Save places writes it, with fields it does not use yet', () => {
+    // Battery comes without a % sign, and an empty Focus or event leaves just its name.
+    const parsed = parsePlaces('2026-12-18T16:44:24+00:00 | 38.72231 | -9.13931 | Lisbon | battery 81 | charger No | focus  | event ', 'log')
+    expect(parsed.problems).toEqual([])
+    expect(parsed.points).toHaveLength(1)
+    expect(parsed.points[0]).toMatchObject({ day: '2026-12-18', city: 'Lisbon', battery: '81' })
+  })
+
   it('reports lines without a usable position or date', () => {
     const parsed = parsePlaces('2026-12-16T08:30:00Z | | | \n16/12/2026 | 38.7 | -9.1\n2026-12-16T09:00:00Z | 0 | 0', 'photo')
     expect(parsed.points).toEqual([])
@@ -124,7 +132,7 @@ describe('Screen Time', () => {
 })
 
 it('recognises files by name', () => {
-  const names = ['health-2026-12-16.txt', 'Location.txt', 'photos-2025', 'screentime-2026-12-15.txt', '2026-12-16.geojson', 'holiday.jpg']
-  expect(names.map(fileKind)).toEqual(['health', 'location', 'photos', 'screentime', 'track', 'unknown'])
+  const names = ['health-2026-12-16.txt', 'places-2026-12.txt', 'Location.txt', 'photos-2025', 'screentime-2026-12-15.txt', '2026-12-16.geojson', 'holiday.jpg']
+  expect(names.map(fileKind)).toEqual(['health', 'location', 'location', 'photos', 'screentime', 'track', 'unknown'])
   expect(isNotDownloaded('.health-2026-12-16.txt.icloud')).toBe(true)
 })

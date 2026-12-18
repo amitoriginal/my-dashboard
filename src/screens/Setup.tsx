@@ -41,7 +41,8 @@ const GUIDES: Guide[] = [
         <li>
           <b>Append to Text File</b>: the text
           <ul>
-            <li>Folder: Dashboard, File Path: location.txt</li>
+            <li>Folder: Dashboard, File Path: places-<V>Current Date</V>.txt</li>
+            <li>Tap that date. Date Format: Custom, Format String: <code>yyyy-MM</code>, with a capital MM. Each month then gets its own file.</li>
             <li>Make New Line: on</li>
           </ul>
         </li>
@@ -55,7 +56,7 @@ const GUIDES: Guide[] = [
         <p>The values come from <b>Get Current Weather</b>, <b>Get Battery Level</b> and <b>Get Current Song</b>, placed before the Text. If there is no city, keep its | anyway.</p>
       </>
     ),
-    check: <p>Run it twice. location.txt should have two lines, each with a date, two numbers and a city.</p>,
+    check: <p>Run it twice. This month’s file, such as places-2026-12.txt, should have two lines, each with a date, two numbers and a city.</p>,
   },
   {
     title: '2. Save steps',
