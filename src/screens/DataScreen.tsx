@@ -1,9 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { addDays, formatDay } from '../data/dates'
-import { db, deleteEverything } from '../data/db'
+import { backupSaved, db, deleteEverything } from '../data/db'
+import { countEntries, describeEntries, toBackupText } from '../data/entries'
 import { setSetting, useSetting } from '../data/settings'
 import { STREETS_NOTE } from '../map/MapFrame'
 import type { Model } from '../model'
+import { shareBackup } from '../ui/backup'
+import { formatMoment } from '../ui/format'
 import type { FileLoader } from '../ui/loader'
 import { Card, Switch } from '../ui/parts'
 
@@ -34,6 +38,40 @@ function Coverage({ model }: { model: Model }) {
   )
 }
 
+/** Names, notes and marks live only in this browser. A backup in the Dashboard folder keeps them safe. */
+function YourEntries({ model }: { model: Model }) {
+  const times = useLiveQuery(async () => ({ changed: (await db.meta.get('entriesChangedAt'))?.value, saved: (await db.meta.get('backupSavedAt'))?.value }), [])
+  const [state, setState] = useState<'idle' | 'saving' | 'downloaded' | 'failed'>('idle')
+  const count = countEntries(model.data)
+  const what = describeEntries(model.data)
+  const changedSince = times?.saved && times.changed && Date.parse(times.changed) > Date.parse(times.saved)
+  // Safari opens the share menu only right after a tap, so the file is made from what is already loaded, without waiting.
+  const save = async () => {
+    setState('saving')
+    try {
+      const savedAt = new Date().toISOString()
+      const handed = await shareBackup(toBackupText(model.data, savedAt))
+      if (handed !== 'cancelled') await backupSaved(savedAt)
+      setState(handed === 'downloaded' ? 'downloaded' : 'idle')
+    } catch (error) {
+      console.error('The backup could not be handed over', error)
+      setState('failed')
+    }
+  }
+  return (
+    <Card title="Your names and notes" note="They are kept only in this app. When you load the Dashboard folder, a newer backup there brings them back, for example on a new phone.">
+      <p className="small">{count ? `${what.charAt(0).toUpperCase()}${what.slice(1)}.` : 'Nothing yet. Name places in the Day or Map tab, and write notes about days in the Day tab.'}</p>
+      {times?.saved && <p className="small">Last backup {formatMoment(times.saved)}.{changedSince && ' Something changed since.'}</p>}
+      <div className="stack"><button className="button" onClick={save} disabled={!count || state === 'saving'}>Save a backup</button></div>
+      <p className="small" role="status">
+        {state === 'downloaded' ? 'The backup is in Downloads. In the Files app, move it to the Dashboard folder.'
+          : state === 'failed' ? 'The backup could not be made. Please try again.'
+          : 'In the menu that opens, choose Save to Files, then the Dashboard folder.'}
+      </p>
+    </Card>
+  )
+}
+
 export function DataScreen({ model, loader, onSetup }: { model: Model; loader: FileLoader; onSetup: () => void }) {
   const files = useLiveQuery(() => db.files.orderBy('name').reverse().toArray(), [])
   const withProblems = files?.filter(f => f.problems.length) ?? []
@@ -42,7 +80,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
   const solid = useSetting('solid')
 
   const remove = async () => {
-    if (confirm('Delete all loaded data from this device? Your files in iCloud Drive stay as they are.')) await deleteEverything()
+    if (confirm('Delete all loaded data, and your names and notes, from this device? Your files in iCloud Drive stay as they are. If you saved a backup there, loading the folder brings your names and notes back.')) await deleteEverything()
   }
 
   return (
@@ -84,6 +122,8 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
           </details>
         </section>
       )}
+
+      {!model.data.isSample && <YourEntries model={model} />}
 
       <Card title="Street map">
         <Switch label="Show streets on maps" checked={streets ?? false} onChange={on => setSetting('streets', on)} />

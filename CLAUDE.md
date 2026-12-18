@@ -13,8 +13,11 @@ files into a day replay, a map and trends. There is no server and no account.
 | rely on something iOS does | [docs/iphone.md](docs/iphone.md): facts with sources, and which ones were tested |
 | change a file format or a shortcut | [docs/files.md](docs/files.md): what the shortcuts write and the app reads |
 
-Details about one part of the code are in `.claude/rules/` and load when its files are opened. When a change
-makes any of these files untrue, correct it in the same commit.
+Details about one part of the code are in `.claude/rules/` and load when its files are opened.
+
+**After every change, go through every Markdown file** (`README.md`, this file, `docs/` and `.claude/rules/`) and
+correct whatever the change made untrue, in the same commit. That includes what the app does, how its owner uses it,
+what was tried on an iPhone and what comes next, not only details of the code.
 
 ## Commands
 
@@ -37,7 +40,8 @@ A push to `main` publishes the app to https://amitoriginal.github.io/my-dashboar
 - **Never guess.** A missing day is missing, not zero. Between two saves there is a straight line and no invented
   route. A value based on few days says so. A pattern is never called a cause.
 - **Plain words on screen.** Short sentences, no jargon. A *save* is one entry from a shortcut, a *place* is a
-  single spot, and an *area* is about the size of a city.
+  single spot, and an *area* is about the size of a city. *Names and notes* are everything the person enters in the
+  app: names and kinds of places, notes, marked days, trip names and the home city.
 - **One row of tabs per screen.** Tabs choose what to look at. A setting such as the period is a menu at the top right.
 - **Loading lives in the Data tab only.** The other screens have no Load button.
 - **Glass as in Apple's own apps.** Buttons, menus, bars and panels are glass: a frosted pane, a hairline and a soft shadow.

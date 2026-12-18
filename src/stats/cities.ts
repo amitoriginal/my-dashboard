@@ -1,6 +1,6 @@
 import { addDays, daysBetween, isWeekend, weekStart } from '../data/dates'
 import { distanceKm } from '../data/parse'
-import type { DayKey, PlacePoint } from '../data/types'
+import type { DayKey, PlaceKind, PlacePoint, TripName } from '../data/types'
 import { AREA_KM, type Area } from './areas'
 import { DAY_MINUTES, minuteOf } from './day'
 import { median, type DayValue, type Period } from './daily'
@@ -242,4 +242,51 @@ export function weekendCity(areaOfDay: Map<DayKey, string>, a: string, b: string
     return days.length ? days.filter(([, id]) => id === area).length / days.length : 0
   }
   return [[a, b], [b, a]].find(([weekend, week]) => share(weekend, true) >= MOST && share(week, false) >= MOST)?.[0]
+}
+
+/**
+ * Minutes at each kind of place between two moments. Like a city, a place counts between two saves made there, so a
+ * missing save leaves time out instead of making some up.
+ */
+export function minutesByKind(stretches: Stretch[], kindOf: (spot: string) => PlaceKind | undefined, from: number, to: number) {
+  const minutes = new Map<PlaceKind, number>()
+  for (const s of stretches) {
+    const kind = s.place === undefined ? undefined : kindOf(s.place)
+    if (!kind || s.to <= from || s.from >= to) continue
+    minutes.set(kind, (minutes.get(kind) ?? 0) + Math.min(s.to, to) - Math.max(s.from, from))
+  }
+  return minutes
+}
+
+/** A second city belongs to everyday life from this share of the days on. Below it, days there are days away. */
+export const SECOND_CITY = 0.1
+
+/** Whether a city is part of everyday life, judged by the twelve months up to the last day. */
+export function isEveryday(areaOfDay: Map<DayKey, string>, area: string, lastDay: DayKey) {
+  const from = addDays(lastDay, -364)
+  const days = [...areaOfDay].filter(([day]) => day >= from && day <= lastDay)
+  return days.length > 0 && days.filter(([, id]) => id === area).length >= days.length * SECOND_CITY
+}
+
+/** Days in a row spent away from both main cities, and the name the person gave them. */
+export interface Trip { from: DayKey; to: DayKey; name?: string }
+
+/**
+ * Every trip: days in a row whose place lies outside home and the other main city. A day without any save ends a trip,
+ * because nobody knows where it was spent. A name belongs to the trip that contains its day, and the oldest one counts
+ * when two trips have grown into one.
+ */
+export function tripsOf(areaOfDay: Map<DayKey, string>, home: string, city: string | undefined, names: TripName[]): Trip[] {
+  const trips: Trip[] = []
+  const away = [...areaOfDay].filter(([, area]) => area !== home && area !== city).map(([day]) => day).sort()
+  for (const day of away) {
+    const last = trips.at(-1)
+    if (last && addDays(last.to, 1) === day) last.to = day
+    else trips.push({ from: day, to: day })
+  }
+  const oldestFirst = [...names].sort((a, b) => a.day.localeCompare(b.day))
+  return trips.map(t => {
+    const name = oldestFirst.find(n => n.day >= t.from && n.day <= t.to)?.name
+    return name ? { ...t, name } : t
+  })
 }

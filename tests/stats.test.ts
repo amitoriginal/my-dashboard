@@ -108,6 +108,7 @@ it('writes insights that match the made-up data', () => {
     areas,
     home: areas.find(a => a.name === 'Porto'),
     areaOfDay,
+    marked: new Set(),
   })
   expect(insights.map(i => i.id)).toEqual(['week', 'weekend', 'cities', 'screen'])
   // Nearly every weekend is spent in Porto, so only weekdays can tell the two cities apart.
@@ -120,7 +121,7 @@ describe('findings about places', () => {
   const area = (id: string) => ({ id, name: id, lat: 0, lon: 0, named: true, ownName: false, days: 0, firstDay: '', lastDay: '' })
   const areas = [area('Zurich'), area('Geneva'), area('Vienna')]
   const find = (home: string, where: (i: number) => string, rows = steps) =>
-    findInsights({ steps: rows, screen: [], lastDay: rows.at(-1)!.date, areas, home: areas.find(a => a.name === home), areaOfDay: new Map(steps.map((d, i) => [d.date, where(i)])) })
+    findInsights({ steps: rows, screen: [], lastDay: rows.at(-1)!.date, areas, home: areas.find(a => a.name === home), areaOfDay: new Map(steps.map((d, i) => [d.date, where(i)])), marked: new Set() })
 
   it('never calls weekends at home days away, whichever city is home', () => {
     for (const home of ['Zurich', 'Geneva']) {
@@ -146,4 +147,13 @@ describe('findings about places', () => {
     const found = find('Zurich', i => (Math.floor(i / 7) % 2 ? 'Geneva' : 'Zurich')).find(i => i.id === 'cities')
     expect(found?.title).toMatch(/Days in Zurich and Geneva look alike|steps on days in Zurich than in Geneva/)
   })
+})
+
+it('leaves marked days out of the comparisons, and says how many', () => {
+  // 2026-05-04 is a Monday, so 200 days hold 56 weekend days.
+  const steps = Array.from({ length: 200 }, (_, i) => ({ date: addDays('2026-05-04', i), value: 5000 + (i * 37) % 900 + (i % 7 >= 5 ? 2500 : 0) }))
+  const wednesdays = new Set(steps.filter((_, i) => i % 7 === 2).slice(-3).map(d => d.date))
+  const weekend = (marked: Set<string>) => findInsights({ steps, screen: [], lastDay: steps.at(-1)!.date, areas: [], areaOfDay: new Map(), marked }).find(i => i.id === 'weekend')!
+  expect(weekend(new Set()).detail).toMatch(/56 weekend days and 144 weekdays\.$/)
+  expect(weekend(wednesdays).detail).toMatch(/56 weekend days and 141 weekdays\. 3 marked days are left out\.$/)
 })

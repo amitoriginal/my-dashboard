@@ -1,5 +1,5 @@
 import { distanceKm } from '../data/parse'
-import type { AreaName, PlacePoint } from '../data/types'
+import type { AreaName, PlaceKind, PlacePoint } from '../data/types'
 
 /** Saves this close together count as one place, such as a home or an office. */
 export const SPOT_KM = 0.2
@@ -14,6 +14,8 @@ export interface Spot {
   lon: number
   name: string
   named: boolean
+  /** What the place is to the person, if they said so when naming it. */
+  kind?: PlaceKind
 }
 
 /** Looks up what is near a position without comparing it to everything, because a photo library can hold thousands. */
@@ -73,14 +75,15 @@ export function findSpots(points: PlacePoint[], names: AreaName[]) {
   const finished = new Map<string, Spot>()
   const joined = new Map<string, string>()
   for (const { cities, ...spot } of spots) {
-    const name = given.nearest(spot.lat, spot.lon)?.name
+    const own = given.nearest(spot.lat, spot.lon)
+    const name = own?.name
     const twin = name && [...finished.values()].find(f => f.named && f.name === name && distanceKm(f.lat, f.lon, spot.lat, spot.lon) <= SAME_NAME_KM)
     if (twin) {
       joined.set(spot.id, twin.id)
       continue
     }
     const city = [...cities].sort((a, b) => b[1] - a[1])[0]?.[0]
-    finished.set(spot.id, { ...spot, name: name ?? (city ? `Place in ${city}` : 'Unnamed place'), named: Boolean(name) })
+    finished.set(spot.id, { ...spot, name: name ?? (city ? `Place in ${city}` : 'Unnamed place'), named: Boolean(name), ...(own?.kind ? { kind: own.kind } : {}) })
   }
   if (joined.size) spotOf.forEach((id, key) => joined.has(id) && spotOf.set(key, joined.get(id)!))
   return { spots: finished, spotOf }

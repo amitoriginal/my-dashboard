@@ -15,3 +15,6 @@ export const formatPercent = (share: number) => `${Math.abs(Math.round(share * 1
 
 /** Axis labels for steps: 0, 5K, 10K. */
 export const formatThousands = (value: number) => (value === 0 ? '0' : `${value / 1000}K`)
+
+/** A moment as the phone shows it, such as 18 December, 8:15 pm. */
+export const formatMoment = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })

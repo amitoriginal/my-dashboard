@@ -1,13 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { addDays, formatClock, formatDay } from '../data/dates'
-import { nameSpot } from '../data/db'
-import type { DayKey } from '../data/types'
+import { markDay, nameSpot, nameTrip, writeNote } from '../data/db'
+import { KIND_NAMES, MARK_NAMES, MARKS } from '../data/entries'
+import type { DayKey, DayMark } from '../data/types'
 import type { Model } from '../model'
 import { DAY_MINUTES, placeAt, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
 import { Calendar } from '../ui/Calendar'
 import { formatCount, formatDuration } from '../ui/format'
-import { NameForm } from '../ui/NameForm'
-import { Chevron } from '../ui/parts'
+import { NameForm, NoteForm } from '../ui/NameForm'
+import { Chevron, Select } from '../ui/parts'
 import { Stage } from '../ui/Stage'
 
 const DayMap = lazy(() => import('../map/DayMap'))
@@ -15,6 +16,8 @@ const DayMap = lazy(() => import('../map/DayMap'))
 const KIND_COLORS: Record<EntryKind, string> = { stop: 'var(--places)', event: 'var(--events)', photos: 'var(--photos)', screen: 'var(--screen)' }
 const PLAY_STEP = 10
 const percent = (minutes: number) => `${(minutes / DAY_MINUTES) * 100}%`
+const MARK_OPTIONS: [string, string][] = [['', 'None'], ...MARKS.map((m): [string, string] => [m, MARK_NAMES[m]])]
+const shortDay = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short' })
 
 /** The whole day at a glance: one row for places, one for meetings, one for screen time. */
 function Lanes({ story, minute }: { story: DayStory; minute: number }) {
@@ -52,6 +55,49 @@ function Facts({ story }: { story: DayStory }) {
   )
 }
 
+/** The kind of a place, unless its name already says it. */
+function kindOf({ kind, spot }: Entry) {
+  const name = kind === 'stop' && spot?.kind ? KIND_NAMES[spot.kind] : undefined
+  return name && name.toLowerCase() !== spot!.name.toLowerCase() ? name : undefined
+}
+
+/** What the person wrote about this day, how they marked it, and the trip it belongs to. */
+function DayNotes({ model, day }: { model: Model; day: DayKey }) {
+  const own = model.notes.get(day)
+  const trip = model.tripOf(day)
+  const editable = !model.data.isSample
+  const [writing, setWriting] = useState(false)
+  const [naming, setNaming] = useState(false)
+  if (!editable && !own && !trip?.name) return null
+  const span = trip && (trip.from === trip.to ? shortDay(trip.from) : `${shortDay(trip.from)} to ${shortDay(trip.to)}`)
+  return (
+    <section className="card day-notes">
+      <div className="card-head"><h2>Notes</h2></div>
+      {writing ? <NoteForm current={own?.note ?? ''} onSave={note => writeNote(day, note)} onDone={() => setWriting(false)} /> : (
+        <>
+          {own?.note && <p className="day-note">{own.note}</p>}
+          {editable && <button className="text-button" onClick={() => setWriting(true)}>{own?.note ? 'Edit the note' : 'Add a note'}</button>}
+        </>
+      )}
+      {editable ? (
+        <div className="split mark">
+          <span>Mark the day</span>
+          <Select label="Mark the day" options={MARK_OPTIONS} value={own?.mark ?? ''} onChange={v => markDay(day, (v || undefined) as DayMark | undefined)} />
+        </div>
+      ) : own?.mark && <p className="split mark"><span>Marked as</span><b>{MARK_NAMES[own.mark]}</b></p>}
+      {trip && (editable || trip.name) && (
+        <div className="trip">
+          <div className="split">
+            <span><b>{trip.name ?? 'A trip'}</b><small className="small">{span}</small></span>
+            {editable && !naming && <button className="text-button" onClick={() => setNaming(true)}>{trip.name ? 'Rename' : 'Name this trip'}</button>}
+          </div>
+          {naming && <NameForm current={trip.name ?? ''} placeholder="Goa, March" label="Name of the trip" onSave={name => nameTrip(trip, name)} onDone={() => setNaming(false)} />}
+        </div>
+      )}
+    </section>
+  )
+}
+
 function Row({ entry, later, onChoose, naming, onName, canName }: {
   entry: Entry
   later: boolean
@@ -67,10 +113,10 @@ function Row({ entry, later, onChoose, naming, onName, canName }: {
       <div>
         <button className="plain-row" onClick={onChoose}>
           <h3>{entry.title}</h3>
-          <span className="small">{[entry.until !== undefined && `until ${formatClock(entry.until)}`, entry.detail].filter(Boolean).join(' · ')}</span>
+          <span className="small">{[entry.until !== undefined && `until ${formatClock(entry.until)}`, kindOf(entry), entry.detail].filter(Boolean).join(' · ')}</span>
         </button>
         {canName && entry.spot && !naming && <button className="text-button" onClick={() => onName(true)}>{entry.spot.named ? 'Rename' : 'Name this place'}</button>}
-        {naming && entry.spot && <NameForm current={entry.spot.named ? entry.spot.name : ''} onSave={name => nameSpot(entry.spot!, name)} onDone={() => onName(false)} />}
+        {naming && entry.spot && <NameForm current={entry.spot.named ? entry.spot.name : ''} currentKind={entry.spot.kind} withKind onSave={(name, kind) => nameSpot(entry.spot!, name, kind)} onDone={() => onName(false)} />}
       </div>
     </li>
   )
@@ -163,9 +209,11 @@ export function Day({ model, day, onDay, notes }: { model: Model; day: DayKey; o
       </Stage>
       {notes}
 
+      {!hasAnything && <DayNotes key={day} model={model} day={day} />}
       {hasAnything && (
         <>
           <Facts story={story} />
+          <DayNotes key={day} model={model} day={day} />
 
           {story.entries.length > 0 && (
             <section className="card">

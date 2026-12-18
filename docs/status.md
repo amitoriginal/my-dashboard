@@ -18,6 +18,7 @@ The app is live at https://amitoriginal.github.io/my-dashboard/, last published 
 | Opening the published app without internet, with its data, maps and charts | A laptop |
 | Reading made-up files in every format | Automatic tests |
 | Cities: weeks in colors, two main cities and a third, journeys and stops, and choosing the home city | Automatic tests, and a laptop at iPhone size with made-up files |
+| Names and notes: kinds of places, notes, marked days, trip names, and the backup that brings them back | Automatic tests, and a laptop at iPhone size with made-up files, light and dark and with double text, with the share menu stood in for |
 
 ## Not tried on an iPhone yet
 
@@ -31,6 +32,7 @@ The app is live at https://amitoriginal.github.io/my-dashboard/, last published 
 - Apple's screen reader VoiceOver, and the iPhone's own larger text setting.
 - The hour-by-hour version of the screen time shortcut.
 - A photo library with many thousands of places.
+- **Saving a backup** through the share menu with Save to Files, and loading it on the phone.
 
 ## Next
 
@@ -43,8 +45,6 @@ The app is live at https://amitoriginal.github.io/my-dashboard/, last published 
 
 Chosen because they need no daily effort and Apple doesn't offer them.
 
-- **Backup of place names:** the names given to places and the home city are stored only in the app. A small file in the
-  Dashboard folder would keep them safe.
 - **My weather effect:** how rain and temperature change how much you walk. Compare within the same season.
 - **Month and year in review:** totals, records, trips and firsts, with the number of days behind them.
 - **Meetings and movement:** which kinds of workday keep you sitting.
@@ -61,5 +61,8 @@ Chosen because they need no daily effort and Apple doesn't offer them.
 - Times in Cities are only as exact as the saves. Without one when leaving and arriving, a journey looks longer than it was.
 - Glass bends only what is on a map. Over cards and charts it is frosted.
 - Where cities lie close together on the map, the name of a smaller one can be missing. Zooming in shows it.
+- Names and notes live only in the app until a backup is saved. A web page can't write into iCloud Drive by itself,
+  so the backup goes through the share menu, and it is saved only when the person taps the button.
+- Hours at a kind of place count only between two saves there. A place with one save a day shows no hours.
 - Text fits up to double size. Above that, which only the iPhone's largest accessibility sizes reach, some numbers and
   labels stick out of their cards.

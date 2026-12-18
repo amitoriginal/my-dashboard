@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { loadFiles, type LoadResult } from '../data/db'
+import { formatMoment } from './format'
 
 type LoadState =
   | { status: 'idle' }
@@ -61,7 +62,7 @@ function summary(r: LoadResult): ReactNode {
   if (!r.filesRead && !r.notDownloaded && !r.problems.length) {
     return <p>No dashboard files found there. Pick the folder your shortcuts save to, usually named Dashboard.</p>
   }
-  return <p>Read {plural(r.filesRead, 'file')}: {found.length ? found.join(', ') : 'nothing new'}.</p>
+  return <p>Read {plural(r.filesRead, 'file')}: {found.length ? found.join(', ') : r.backup ? 'your backup' : 'nothing new'}.</p>
 }
 
 export function LoadNotice({ loader }: { loader: FileLoader }) {
@@ -76,6 +77,13 @@ export function LoadNotice({ loader }: { loader: FileLoader }) {
         ) : (
           <>
             {summary(state.result)}
+            {state.result.backup && (
+              <p>
+                {state.result.backup.used
+                  ? `Your names and notes came back from the backup of ${formatMoment(state.result.backup.savedAt)}: ${state.result.backup.entries || 'it was empty'}.`
+                  : 'The backup there is older than the names and notes in this app, so it was not used.'}
+              </p>
+            )}
             {state.result.notDownloaded > 0 && (
               <p>
                 {plural(state.result.notDownloaded, 'file is', 'files are')} still in iCloud and not on this iPhone. In the Files app, touch and hold the

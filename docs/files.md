@@ -133,3 +133,29 @@ time and space are thinned out.
   ]
 }
 ```
+
+## Names and notes: `backup…`
+
+Written by the app itself, not by a shortcut. **Save a backup** in the Data tab hands it to the share menu, and Save to
+Files puts it in the Dashboard folder. It holds everything the person entered: the home city, names and kinds of places
+(`home`, `work`, `family`, `friends` or `sport`), names of areas, notes and marks of days (`holiday`, `leave` or `sick`),
+and trip names, each kept with one day of its trip.
+
+```json backup.json
+{
+ "backup": "My Dashboard",
+ "version": 1,
+ "savedAt": "2026-12-16T21:00:00.000Z",
+ "home": { "lat": 52.3672, "lon": 4.9046 },
+ "places": [{ "id": "52.3672,4.9046", "lat": 52.3672, "lon": 4.9046, "name": "Canal flat", "kind": "home" }],
+ "areas": [],
+ "days": [{ "day": "2026-12-10", "note": "Ice skating after work." }, { "day": "2026-12-11", "mark": "sick" }],
+ "trips": [{ "day": "2026-12-05", "name": "Berlin, a long weekend" }]
+}
+```
+
+- **A newer backup brings the entries back** when the folder is loaded, after deleting the loaded data or on a new phone.
+  It never replaces a change made after it was saved.
+- Keep Both instead of Replace does no harm, such as `backup 2.json`: the newest one counts.
+- An entry that can't be read is counted and reported, and the rest is still used. A backup from a newer version of the
+  app is not used at all.

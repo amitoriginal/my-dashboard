@@ -1,4 +1,5 @@
 import { isIsoDate, toDayKey } from './dates'
+import { parseBackup } from './entries'
 import type { CalendarEvent, DayRecord, FileKind, ParsedFile, PlacePoint, PointSource, ScreenRecord } from './types'
 
 const ISO_HINT = 'In the shortcut, tap the date and set Date Format to ISO 8601.'
@@ -18,6 +19,7 @@ export function fileKind(name: string): FileKind {
   if (n.startsWith('photos')) return 'photos'
   if (n.startsWith('screentime')) return 'screentime'
   if (n.startsWith('calendar')) return 'calendar'
+  if (n.startsWith('backup')) return 'backup'
   return 'unknown'
 }
 
@@ -306,6 +308,7 @@ export function parseFile(name: string, text: string): ParsedFile {
     case 'screentime': return parseScreenTime(text, name)
     case 'calendar': return parseCalendar(text)
     case 'track': return parseTrack(text)
+    case 'backup': return { ...empty('backup'), ...parseBackup(text) }
     default: return empty('unknown')
   }
 }

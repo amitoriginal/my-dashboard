@@ -2171,13 +2171,25 @@ html:not(.native-switch) .switch input:checked::after {
   box-shadow: none;
 }
 
-.name-form {
-  display: flex;
-  gap: 8px;
+.name-form,
+.note-form {
   margin-top: 8px;
 }
 
-.name-form input {
+/* With large text the field takes the whole row and Save moves below it, so a name never shrinks to a letter. */
+.name-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.name-form .name-row input {
+  flex: 1 1 8rem;
+}
+
+.name-form input,
+.note-form textarea {
   flex: 1;
   min-width: 0;
   min-height: 44px;
@@ -2185,7 +2197,99 @@ html:not(.native-switch) .switch input:checked::after {
   border: 1px solid var(--axis);
   border-radius: 999px;
   background: var(--surface);
+  color: inherit;
+  font: inherit;
+  /* With smaller text an iPhone zooms the page in when typing starts. */
   font-size: max(16px, 0.94rem);
+  touch-action: manipulation;
+}
+
+/* The kind of a place sits below its name, as a value at the right edge like other settings. */
+.name-form .split {
+  margin-top: 6px;
+}
+
+/* A label and its menu share a row while they fit. With large text the menu gets a row of its own, so its value is never cut. */
+.name-form .split,
+.day-notes .split {
+  flex-wrap: wrap;
+}
+
+.name-form .split > span:not(.select),
+.day-notes .split > span:not(.select) {
+  flex: 1 1 min(100%, 9.5rem);
+}
+
+/* In the narrow column of a day's events, the short label needs less room to share its row. */
+.name-form .split > span:not(.select) {
+  flex-basis: min(100%, 6rem);
+}
+
+.name-form .split .select,
+.day-notes .split .select {
+  margin-left: auto;
+}
+
+.note-form textarea {
+  display: block;
+  width: 100%;
+  min-height: 6.5em;
+  padding: 12px 18px;
+  border-radius: 22px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.note-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* The person's own words keep their line breaks. */
+.day-note {
+  margin-bottom: 6px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+/* Rows divided like the rows of a list. */
+.day-notes .mark,
+.day-notes .trip {
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.day-notes p.mark {
+  min-height: 44px;
+}
+
+.day-notes .trip small {
+  display: block;
+}
+
+.day-notes .trip .split > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Kinds of places have no color of their own, so they need no room for one. */
+.week-key.kinds {
+  margin-top: 14px;
+}
+
+.week-key.kinds dt {
+  padding-left: 0;
+}
+
+.trip-line {
+  margin-top: 10px;
+  overflow-wrap: break-word;
 }
 
 .card > details > summary {

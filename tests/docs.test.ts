@@ -2,20 +2,21 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
+import { countEntries } from '../src/data/entries'
 import { parseFile } from '../src/data/parse'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
 
 function expectReadable(name: string, text: string) {
-  const { problems, days, points, screen, events } = parseFile(name, text)
+  const { problems, days, points, screen, events, backup } = parseFile(name, text)
   expect(problems, name).toEqual([])
-  expect(days.length + points.length + screen.length + events.length, name).toBeGreaterThan(0)
+  expect(days.length + points.length + screen.length + events.length + (backup ? countEntries(backup) : 0), name).toBeGreaterThan(0)
 }
 
 it('reads every example in docs/files.md', () => {
   const examples = [...read('docs/files.md').matchAll(/```\w+ (\S+)\r?\n([\s\S]*?)```/g)]
-  expect(examples).toHaveLength(7)
+  expect(examples).toHaveLength(8)
   examples.forEach(([, name, text]) => expectReadable(name, text))
 })
 

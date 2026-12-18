@@ -1,6 +1,6 @@
 import { addDays, isWeekend } from '../data/dates'
 import type { Area } from './areas'
-import { mainCities, weekendCity } from './cities'
+import { mainCities, SECOND_CITY, weekendCity } from './cities'
 import { compare, mean, median, weekendSplit, within, type Comparison, type DayValue } from './daily'
 
 export interface Insight {
@@ -21,22 +21,25 @@ interface Wording {
   topic: string
   basedOn: string
   note?: string
+  /** Days the person marked as holiday, leave or sick, which this comparison left out. */
+  leftOut?: number
 }
 
 function describe(id: string, c: Comparison | undefined, text: Wording): Insight | undefined {
   if (!c) return undefined
   const { verdict } = c
+  const out = text.leftOut ? ` ${text.leftOut === 1 ? 'One marked day is' : `${text.leftOut} marked days are`} left out.` : ''
   if (verdict === 'too few days') {
-    return { id, verdict, title: text.topic, detail: `Not enough days yet: ${text.basedOn}. This needs at least 10 of each.` }
+    return { id, verdict, title: text.topic, detail: `Not enough days yet: ${text.basedOn}. This needs at least 10 of each.${out}` }
   }
   if (verdict === 'unclear') {
-    return { id, verdict, title: text.unclear, detail: `Any difference is too small to tell apart from normal ups and downs. Based on ${text.basedOn}.` }
+    return { id, verdict, title: text.unclear, detail: `Any difference is too small to tell apart from normal ups and downs. Based on ${text.basedOn}.${out}` }
   }
   const [small, large] = [tens(c.low), tens(c.high)].sort((a, b) => a - b)
   return {
     id, verdict,
     title: c.difference > 0 ? text.more : text.fewer,
-    detail: `Likely between ${count(small)} and ${count(large)}. Based on ${text.basedOn}.${text.note ? ` ${text.note}` : ''}`,
+    detail: `Likely between ${count(small)} and ${count(large)}. Based on ${text.basedOn}.${text.note ? ` ${text.note}` : ''}${out}`,
   }
 }
 
@@ -47,6 +50,8 @@ interface InsightInput {
   areas: Area[]
   home?: Area
   areaOfDay: Map<string, string>
+  /** Days marked as holiday, leave or sick. They are no usual days, so comparisons leave them out. */
+  marked: Set<string>
 }
 
 function thisWeek({ steps, lastDay }: InsightInput): Insight | undefined {
@@ -69,13 +74,13 @@ function thisWeek({ steps, lastDay }: InsightInput): Insight | undefined {
   }
 }
 
-/** A second city belongs to everyday life from this share of the days on. Below it, days there are days away. */
-const SECOND_CITY = 0.1
-
 /** A short, fixed list of questions. Checking everything against everything would mostly find coincidences. */
 export function findInsights(input: InsightInput): Insight[] {
-  const { steps, screen, lastDay, areas, home, areaOfDay } = input
-  const year = within(steps, { from: addDays(lastDay, -364), to: lastDay, days: 365 })
+  const { steps, screen, lastDay, areas, home, areaOfDay, marked } = input
+  const everyDay = within(steps, { from: addDays(lastDay, -364), to: lastDay, days: 365 })
+  const usual = (rows: DayValue[]) => rows.filter(d => !marked.has(d.date))
+  const markedIn = (rows: DayValue[]) => rows.length - usual(rows).length
+  const year = usual(everyDay)
   const found = [thisWeek(input)]
 
   const daysIn = (area: Area, rows = year) => rows.filter(d => areaOfDay.get(d.date) === area.id)
@@ -95,6 +100,7 @@ export function findInsights(input: InsightInput): Insight[] {
     topic: 'Weekends against weekdays',
     basedOn: `${weekend.length} weekend days and ${weekdays.length} weekdays`,
     note: atWeekend && `You spend most weekends in ${atWeekend.name}, so the city can be the reason too.`,
+    leftOut: markedIn(everyDay),
   }))
 
   if (isSplit) {
@@ -102,6 +108,7 @@ export function findInsights(input: InsightInput): Insight[] {
     // Only weekdays tell the two cities apart when the weekends always belong to one of them.
     const rows = atWeekend ? weekdays : year
     const [inA, inB] = [daysIn(a, rows), daysIn(b, rows)]
+    const allRows = atWeekend ? weekendSplit(everyDay).weekdays : everyDay
     const c = compare(inA, inB)
     const between = count(tens(c?.difference ?? 0))
     const kind = atWeekend ? 'weekdays' : 'days'
@@ -111,6 +118,7 @@ export function findInsights(input: InsightInput): Insight[] {
       unclear: `${atWeekend ? 'Weekdays' : 'Days'} in ${a.name} and ${b.name} look alike`,
       topic: `${atWeekend ? 'Weekdays' : 'Days'} in ${a.name} against ${b.name}`,
       basedOn: `${inA.length} ${kind} in ${a.name} and ${inB.length} in ${b.name}`,
+      leftOut: markedIn(daysIn(a, allRows)) + markedIn(daysIn(b, allRows)),
     }))
   } else if (home) {
     const atHome = daysIn(home)
@@ -123,12 +131,14 @@ export function findInsights(input: InsightInput): Insight[] {
       unclear: `Days away and days in ${home.name} look alike`,
       topic: `Days away from ${home.name}`,
       basedOn: `${away.length} days away and ${atHome.length} in ${home.name}`,
+      leftOut: markedIn(everyDay.filter(d => areaOfDay.has(d.date))),
     }))
   }
 
   // Only weekdays, because weekends change both screen time and steps by themselves.
   const screenOn = new Map(screen.map(d => [d.date, d.value]))
   const both = year.filter(d => !isWeekend(d.date) && screenOn.has(d.date))
+  const bothAll = everyDay.filter(d => !isWeekend(d.date) && screenOn.has(d.date))
   if (both.length) {
     const middle = median(both.map(d => screenOn.get(d.date)!))
     const c = compare(both.filter(d => screenOn.get(d.date)! > middle), both.filter(d => screenOn.get(d.date)! <= middle))
@@ -140,6 +150,7 @@ export function findInsights(input: InsightInput): Insight[] {
       topic: 'Steps on weekdays with more screen time',
       basedOn: `${both.length} weekdays`,
       note: 'This is a pattern, not proof of a cause.',
+      leftOut: markedIn(bothAll),
     }))
   }
   return found.filter(i => i !== undefined)

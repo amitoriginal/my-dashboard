@@ -60,6 +60,9 @@ map service that pointed to another server: before the change the requests arriv
 City names arrive with the shortcut. A single place such as home has no name until the person gives it one. An online
 address lookup would send exact positions to a server.
 
+So does what a place is: home, work, family, friends or sport. Hours at each kind are counted like a city, between two
+saves there. The app never guesses a kind from the time of day, because an office at night and a home office look alike.
+
 ## Between two saves, only what both agree on
 
 Places are saved a few times a day, so most hours lie between two saves (`src/stats/cities.ts`).
@@ -146,3 +149,27 @@ domain.
 Save places adds to `places-2026-12.txt`, then `places-2027-01.txt` and so on. Each file stays small, a month that is
 over is never written again, and a mistake such as Save File instead of Append can cost one month at most. Files
 starting with `location` are read too, so earlier saves still count.
+
+## Names and notes stay in the app, with a backup file
+
+Everything the person enters is stored only in this browser: names and kinds of places, notes, marked days, trip names
+and the home city. A web page can't write into iCloud Drive, so **Save a backup** hands `backup.json` to the share menu,
+and Save to Files puts it in the Dashboard folder. Loading the folder reads it like any other file.
+
+- **A backup replaces the entries only when they are older,** compared as moments. A change made since is never undone,
+  not even one that removed everything.
+- **Entries from before backups existed carry no time,** so a backup only fills an app that has none.
+- **Of two backups the newest counts,** so choosing Keep Both instead of Replace does no harm.
+- **Deleting the loaded data deletes them too,** like the home city. The backup in the folder brings them back.
+
+## Marked days stay out of comparisons
+
+A holiday on a Wednesday says nothing about Wednesdays, and a sick day nothing about a city. Days marked as holiday, leave
+or sick are left out of the findings, the typical week and the cities side by side, and each says that it left them out.
+Totals, the day replay and the weeks keep them, because those days did happen.
+
+## Trips are days in a row away from both main cities
+
+A trip ends at a day without saves, because nobody knows where that day was spent. A second city with fewer than a tenth
+of the days of the last year is no main city, so someone with one home city has trips too. A trip's name is kept with
+one of its days, and the trip is found again from the saves. So it can grow when more files arrive, and keep its name.

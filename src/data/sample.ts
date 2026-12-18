@@ -1,7 +1,7 @@
 import { randomFrom } from '../stats/daily'
 import { addDays, daysBetween, isWeekend, toDayKey, weekday, weekStart } from './dates'
 import { makePoint } from './parse'
-import type { CalendarEvent, Dataset, DayKey, DayRecord, PlacePoint, ScreenRecord } from './types'
+import type { CalendarEvent, Dataset, DayKey, DayNote, DayRecord, PlaceKind, PlacePoint, ScreenRecord } from './types'
 
 /** The made-up person works in one city and spends the weekends at home in another, with a longer trip now and then. */
 const HOME = { city: 'Porto', lat: 41.1496, lon: -8.611 }
@@ -22,6 +22,8 @@ const SPOTS = {
   Home: [HOME, 0, 0], Market: [HOME, 0.0061, 0.0048], Café: [HOME, -0.0047, 0.0102], Riverside: [HOME, -0.0098, -0.0121],
 } as const
 type SpotName = keyof typeof SPOTS
+/** What the made-up person said these places are, when naming them. */
+const KINDS: Partial<Record<SpotName, PlaceKind>> = { Flat: 'home', Home: 'home', Work: 'work', Gym: 'sport', 'Café': 'friends' }
 const HOURS = [8, 10.5, 13, 16, 19, 22]
 /** Where the saves at those hours are made. */
 const AT_HOME: SpotName[] = ['Home', 'Market', 'Café', 'Riverside', 'Home', 'Home']
@@ -152,6 +154,26 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
     }
     if (trip && ago === trip.startsAgo) events.push({ key: `${date}-trip`, day: date, start: date, end: date, title: `Trip to ${trip.city}`, allDay: true, savedAt: '' })
   }
-  const spotNames = Object.entries(SPOTS).map(([name, [city, dLat, dLon]]) => ({ id: name, lat: city.lat + dLat, lon: city.lon + dLon, name }))
-  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, home: HOME, savedAt: `${today}T16:00:00Z` }
+  const spotNames = Object.entries(SPOTS).map(([name, [city, dLat, dLon]]) => {
+    const kind = KINDS[name as SpotName]
+    return { id: name, lat: city.lat + dLat, lon: city.lon + dLon, name, ...(kind ? { kind } : {}) }
+  })
+  // One note, one marked day and one named trip, so every screen shows what they look like.
+  // A weekday spent at home all day is a day off, so the made-up person marked the newest one as leave.
+  let dayOff = addDays(today, -2)
+  for (let ago = 2; ago < 70; ago++) {
+    const day = addDays(today, -ago)
+    const { starts, ride } = travel(day, today)
+    if (!isWeekend(day) && starts === HOME && !ride) {
+      dayOff = day
+      break
+    }
+  }
+  const dayNotes: DayNote[] = [
+    { day: dayOff, mark: 'leave', note: 'A day off, for a long weekend at home.' },
+    // The app opens on the newest finished day, so the note is on that one.
+    { day: addDays(today, -1), note: 'Tried the new café by the market.' },
+  ]
+  const tripNames = [{ day: addDays(today, -TRIPS[0].startsAgo + 1), name: 'Madrid, the conference' }]
+  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, dayNotes, tripNames, home: HOME, savedAt: `${today}T16:00:00Z` }
 }

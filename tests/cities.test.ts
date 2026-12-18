@@ -3,7 +3,7 @@ import { addDays } from '../src/data/dates'
 import { makePoint } from '../src/data/parse'
 import type { PointSource } from '../src/data/types'
 import { findAreas } from '../src/stats/areas'
-import { homeOf, journeysBetween, mainCities, minutesPer, partsOf, partsWithin, photosOn, savesOf, startOf, stretchesOf, typicalDay, usualJourney, weekendCity, weeksOf, wholeDays, type Save } from '../src/stats/cities'
+import { homeOf, isEveryday, journeysBetween, mainCities, minutesByKind, minutesPer, partsOf, partsWithin, photosOn, savesOf, startOf, stretchesOf, tripsOf, typicalDay, usualJourney, weekendCity, weeksOf, wholeDays, type Save } from '../src/stats/cities'
 import { period } from '../src/stats/daily'
 import { findSpots } from '../src/stats/spots'
 
@@ -235,5 +235,44 @@ describe('a typical day', () => {
   it('says nothing about a city with only a day or two', () => {
     const { saves, id } = read(office.slice(0, 10))
     expect(typicalDay(saves, id('Zurich'), '2026-12-07', '2026-12-11')).toEqual([{ from: 0, to: 1440, spot: undefined }])
+  })
+})
+
+describe('trips', () => {
+  const days = (rows: [string, string][]) => new Map(rows)
+
+  it('are days in a row away from both main cities, and a day without saves ends one', () => {
+    const areaOfDay = days([['2026-11-10', 'Zurich'], ['2026-11-11', 'Vienna'], ['2026-11-12', 'Vienna'], ['2026-11-13', 'Nice'], ['2026-11-14', 'Geneva'], ['2026-11-16', 'Vienna'], ['2026-11-18', 'Vienna']])
+    expect(tripsOf(areaOfDay, 'Zurich', 'Geneva', [])).toEqual([
+      { from: '2026-11-11', to: '2026-11-13' },
+      { from: '2026-11-16', to: '2026-11-16' },
+      { from: '2026-11-18', to: '2026-11-18' },
+    ])
+  })
+
+  it('take the name kept with one of their days, the oldest when two trips grew into one', () => {
+    const areaOfDay = days([['2026-11-11', 'Vienna'], ['2026-11-12', 'Vienna'], ['2026-11-13', 'Vienna']])
+    const names = [{ day: '2026-11-13', name: 'Second' }, { day: '2026-11-11', name: 'First' }]
+    expect(tripsOf(areaOfDay, 'Zurich', undefined, names)).toEqual([{ from: '2026-11-11', to: '2026-11-13', name: 'First' }])
+  })
+
+  it('include a second city that is rarely visited, below a tenth of the days', () => {
+    const areaOfDay = new Map(Array.from({ length: 100 }, (_, i) => [addDays('2026-09-01', i), i < 9 ? 'Vienna' : 'Zurich'] as [string, string]))
+    const last = addDays('2026-09-01', 99)
+    expect(isEveryday(areaOfDay, 'Vienna', last)).toBe(false)
+    areaOfDay.set(addDays('2026-09-01', 9), 'Vienna')
+    expect(isEveryday(areaOfDay, 'Vienna', last)).toBe(true)
+  })
+})
+
+describe('time at kinds of places', () => {
+  it('counts only between two saves at a place of that kind, and within the chosen span', () => {
+    const { saves, spots } = read(WEEK)
+    const office = [...spots.values()].find(s => s.lat === PLACES.office[0])!.id
+    const kindOf = (spot: string) => (spot === office ? 'work' as const : undefined)
+    const monday = startOf('2026-12-07')
+    // Monday from 9:30 to 18:00 is the only time between two saves at the office. Wednesday and Friday have one each.
+    expect(minutesByKind(stretchesOf(saves, 'spot'), kindOf, monday, startOf('2026-12-14'))).toEqual(new Map([['work', 510]]))
+    expect(minutesByKind(stretchesOf(saves, 'spot'), kindOf, monday + 600, monday + 660)).toEqual(new Map([['work', 60]]))
   })
 })

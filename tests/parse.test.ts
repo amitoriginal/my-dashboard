@@ -132,7 +132,7 @@ describe('Screen Time', () => {
 })
 
 it('recognises files by name', () => {
-  const names = ['health-2026-12-16.txt', 'places-2026-12.txt', 'Location.txt', 'photos-2025', 'screentime-2026-12-15.txt', '2026-12-16.geojson', 'holiday.jpg']
-  expect(names.map(fileKind)).toEqual(['health', 'location', 'location', 'photos', 'screentime', 'track', 'unknown'])
+  const names = ['health-2026-12-16.txt', 'places-2026-12.txt', 'Location.txt', 'photos-2025', 'screentime-2026-12-15.txt', '2026-12-16.geojson', 'backup 2.json', 'holiday.jpg']
+  expect(names.map(fileKind)).toEqual(['health', 'location', 'location', 'photos', 'screentime', 'track', 'backup', 'unknown'])
   expect(isNotDownloaded('.health-2026-12-16.txt.icloud')).toBe(true)
 })

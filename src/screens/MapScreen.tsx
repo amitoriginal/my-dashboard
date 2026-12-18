@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { formatDay } from '../data/dates'
 import { nameArea, nameSpot } from '../data/db'
+import { KIND_NAMES } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { MapWindow } from '../map/DataMap'
 import type { Model } from '../model'
@@ -38,6 +39,8 @@ export function MapScreen({ model, onDay, notes }: { model: Model; onDay: (day: 
   // Looked up apart from the circles, because a chosen area stays open while the map zooms in to single places.
   const chosen = useMemo(() => pick && mapBubbles(model, layer, pick.kind === 'spot').find(b => b.id === pick.id), [model, layer, pick])
   const about = LAYERS[layer]
+  const kind = chosen?.kind === 'spot' ? model.spots.get(chosen.id)?.kind : undefined
+  const shownKind = kind && KIND_NAMES[kind].toLowerCase() !== chosen!.name.toLowerCase() ? `${KIND_NAMES[kind]}, ` : ''
 
   const choose = (bubble: Bubble) => {
     setPick({ id: bubble.id, kind: bubble.kind })
@@ -59,11 +62,20 @@ export function MapScreen({ model, onDay, notes }: { model: Model; onDay: (day: 
             <div className="split">
               <div>
                 <h2>{chosen.name}</h2>
-                <p className="small">{chosen.shown}{layer !== 'time' && `, over ${dayCount(chosen)}`}{chosen.few && ', too few to rely on'}</p>
+                <p className="small">{shownKind}{chosen.shown}{layer !== 'time' && `, over ${dayCount(chosen)}`}{chosen.few && ', too few to rely on'}</p>
               </div>
               {!model.data.isSample && !naming && <button className="text-button" onClick={() => setNaming(true)}>{chosen.named ? 'Rename' : 'Name it'}</button>}
             </div>
-            {naming && <NameForm current={chosen.named ? chosen.name : ''} onSave={name => (chosen.kind === 'area' ? nameArea : nameSpot)(chosen, name)} onDone={() => setNaming(false)} />}
+            {naming && (
+              <NameForm
+                current={chosen.named ? chosen.name : ''}
+                currentKind={kind}
+                withKind={chosen.kind === 'spot'}
+                placeholder={chosen.kind === 'area' ? 'Home town, work city…' : undefined}
+                onSave={(name, k) => (chosen.kind === 'area' ? nameArea(chosen, name) : nameSpot(chosen, name, k))}
+                onDone={() => setNaming(false)}
+              />
+            )}
             <button className="button wide" onClick={() => onDay(chosen.lastDay)}>Replay {formatDay(chosen.lastDay, { day: 'numeric', month: 'long', year: 'numeric' })}</button>
           </div>
         ) : (

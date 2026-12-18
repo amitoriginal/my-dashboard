@@ -20,6 +20,9 @@ before telling it anything about yourself.
   With a fourth, please consider going home.
 - **Trends:** finds patterns, such as walking more at weekends. When it doesn't have enough days to be sure, it says
   so. For a dashboard, that counts as character.
+- **Your own words:** name your places and say what they are, so it can count your hours at work. Write a note on a
+  day, mark the days you were on holiday or sick so they don't spoil the comparisons, and give a trip a name. The app
+  can't tell that Tuesday was a fever, but it listens. One tap saves it all as a backup next to your other files.
 
 The controls are made of glass that looks like Apple's, so your bad habits have never been this well presented.
 
@@ -45,7 +48,7 @@ npm run dev
 ```
 
 No data yet? Load `test-data/Dashboard` in the **Data** tab, a few weeks in the life of someone who doesn't exist and
-still walks more than most of us.
+still walks more than most of us. It even comes with their backup, so their flat already has a name.
 
 For an iPhone on the same Wi-Fi, run `npm run phone` and open the "Network" address it prints.
 
